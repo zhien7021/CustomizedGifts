@@ -891,8 +891,24 @@
         const orderTag = result.orderNo ? `【訂單編號：${result.orderNo}】` : '';
         setUploadStatus(
           'success',
-          `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的按鈕小圖設計（檔名：${result.fileName || filename}）。請向工作人員報編號確認結帳！`
+          `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的按鈕小圖設計（檔名：${result.fileName || filename}）。請點擊下方按鈕保存兌換收據：`
         );
+        const rParams = new URLSearchParams({
+          order: result.orderNo || '',
+          class: customerClass,
+          name: customerName,
+          item: '按鈕小圖',
+          detail: `${state.photoName} (1.5×1.5 cm)`,
+          time: now.toLocaleString('zh-TW')
+        });
+        const rLink = document.createElement('a');
+        rLink.href = `receipt.html?${rParams.toString()}`;
+        rLink.target = '_blank';
+        rLink.rel = 'noopener';
+        rLink.textContent = '🧾 開啟／截圖我的兌換收據';
+        rLink.style.cssText = 'display:inline-block;margin-top:8px;padding:7px 12px;border-radius:7px;background:#f97316;color:#fff;font-weight:700;text-decoration:none;font-size:12.5px;';
+        document.getElementById('uploadStatus').appendChild(document.createElement('br'));
+        document.getElementById('uploadStatus').appendChild(rLink);
       } catch (err) {
         console.error(err);
         setUploadStatus('error', `❌ 上傳失敗：${err.message || '請確認網路連線後重試，或洽詢現場工作人員。'}`);

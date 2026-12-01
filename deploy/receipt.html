@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRC10114 客製商品兌換收據</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+      background: #09090b;
+      color: #18181b;
+      min-height: 100vh;
+      padding: 20px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: 520px;
+      background: #141418;
+      border: 1px solid #2a2a32;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #fafafa;
+    }
+
+    .toolbar .hint {
+      font-size: 12.5px;
+      color: #d4d4d8;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #27272a;
+      color: #fafafa;
+      border: 1px solid #3f3f46;
+    }
+
+    /* Receipt Sheet */
+    .receipt-sheet {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .receipt-card {
+      background: #ffffff;
+      border: 2px solid #18181b;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .receipt-header {
+      background: #18181b;
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 4px solid #f97316;
+    }
+
+    .receipt-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .frc-badge {
+      background: #f97316;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .receipt-title h1 {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .receipt-title p {
+      font-size: 11.5px;
+      color: #d4d4d8;
+      margin-top: 2px;
+    }
+
+    .receipt-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .order-no-box {
+      background: #fff7ed;
+      border: 2px dashed #f97316;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .order-no-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: #9a3412;
+    }
+
+    .order-no-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ea580c;
+      letter-spacing: 1px;
+    }
+
+    .order-no-blank {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #18181b;
+      letter-spacing: 2px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 16px;
+      padding: 12px 14px;
+      background: #f4f4f5;
+      border-radius: 10px;
+      border: 1px solid #e4e4e7;
+      font-size: 13.5px;
+    }
+
+    .info-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .info-row.full {
+      grid-column: 1 / -1;
+    }
+
+    .info-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #71717a;
+    }
+
+    .info-val {
+      font-weight: 700;
+      color: #18181b;
+      word-break: break-word;
+    }
+
+    .checkbox-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #18181b;
+      margin-top: 2px;
+    }
+
+    .notice-box {
+      border-top: 2px dashed #d4d4d8;
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #27272a;
+    }
+
+    .notice-highlight {
+      font-weight: 800;
+      color: #18181b;
+    }
+
+    .contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #18181b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      width: fit-content;
+      margin-top: 2px;
+    }
+
+    .contact-pill span.accent {
+      color: #fb923c;
+    }
+
+    .receipt-footer {
+      background: #fafafa;
+      border-top: 1px solid #e4e4e7;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #71717a;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .receipt-sheet {
+        max-width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .receipt-sheet.print-multi {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .receipt-card {
+        box-shadow: none;
+        border-width: 1.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="hint" id="toolbarHint">📱 請直接截圖保存此收據，或列印留存作為兌換憑證</div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-secondary" id="btnPrintBlank4">🖨️ 列印空白紙本 (4張/頁)</button>
+      <button type="button" class="btn btn-primary" id="btnPrintSingle">🖨️ 列印本收據</button>
+    </div>
+  </div>
+
+  <div class="receipt-sheet" id="receiptSheet"></div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const orderNo = (params.get('order') || '').trim();
+    const customerClass = (params.get('class') || '').trim();
+    const customerName = (params.get('name') || '').trim();
+    const itemType = (params.get('item') || '').trim();
+    const itemDetail = (params.get('detail') || '').trim();
+    const timeParam = (params.get('time') || '').trim();
+
+    const isBlankMode = !orderNo && !customerClass && !customerName;
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildReceiptCardHtml(forceBlank = false) {
+      const useBlank = forceBlank || isBlankMode;
+      const orderHtml = (!useBlank && orderNo)
+        ? `<span class="order-no-value">${esc(orderNo)}</span>`
+        : `<span class="order-no-blank">__________</span>`;
+
+      const buyerHtml = (!useBlank && (customerClass || customerName))
+        ? `${esc(customerClass)}　${esc(customerName)}`
+        : `______ 班　______________`;
+
+      const itemHtml = (!useBlank && itemType)
+        ? `${esc(itemType)}${itemDetail ? `（${esc(itemDetail)}）` : ''}`
+        : `<div class="checkbox-items">
+             <span>□ 印刷小卡</span>
+             <span>□ 3D 吊飾</span>
+             <span>□ 點陣鑰匙圈</span>
+             <span>□ 按鈕小圖</span>
+           </div>`;
+
+      const timeStr = (!useBlank && timeParam)
+        ? esc(timeParam)
+        : (useBlank ? '____ / ____ / ____' : new Date().toLocaleString('zh-TW'));
+
+      return `
+        <article class="receipt-card">
+          <div class="receipt-header">
+            <div class="receipt-brand">
+              <span class="frc-badge">FRC10114</span>
+              <div class="receipt-title">
+                <h1>客製商品兌換收據</h1>
+                <p>效用等同於訂製之兌換用訂單</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-body">
+            <div class="order-no-box">
+              <span class="order-no-label">訂單編號</span>
+              ${orderHtml}
+            </div>
+
+            <div class="info-grid">
+              <div class="info-row">
+                <span class="info-label">訂購人（班級 / 姓名）</span>
+                <span class="info-val">${buyerHtml}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">訂購日期</span>
+                <span class="info-val">${timeStr}</span>
+              </div>
+              <div class="info-row full">
+                <span class="info-label">訂製商品項目</span>
+                <div class="info-val">${itemHtml}</div>
+              </div>
+            </div>
+
+            <div class="notice-box">
+              <div>
+                📦 本商品<span class="notice-highlight">預計於 1–2 週內送至班上</span>，請妥善保存並<span class="notice-highlight">以此收據作為兌換憑證</span>。
+              </div>
+              <div>
+                💬 若商品未送達或有相關疑問，請聯絡負責人：
+              </div>
+              <div class="contact-pill">
+                <span>負責人</span>
+                <span class="accent">204班 明祉昀</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-footer">
+            <span>FRC 10114 校慶客製禮品</span>
+            <span>兌換專用收據 · 請勿遺失</span>
+          </div>
+        </article>
+      `;
+    }
+
+    const sheet = document.getElementById('receiptSheet');
+    sheet.innerHTML = buildReceiptCardHtml(false);
+
+    if (isBlankMode) {
+      document.getElementById('toolbarHint').textContent = '🖨️ 目前為空白手寫版收據，可點擊右側按鈕直接列印';
+    }
+
+    document.getElementById('btnPrintSingle').addEventListener('click', () => {
+      sheet.classList.remove('print-multi');
+      sheet.innerHTML = buildReceiptCardHtml(false);
+      window.print();
+    });
+
+    document.getElementById('btnPrintBlank4').addEventListener('click', () => {
+      sheet.classList.add('print-multi');
+      sheet.innerHTML = buildReceiptCardHtml(true).repeat(4);
+      window.print();
+      // Restore after print dialog closes
+      setTimeout(() => {
+        sheet.classList.remove('print-multi');
+        sheet.innerHTML = buildReceiptCardHtml(false);
+      }, 500);
+    });
+  </script>
+</body>
+</html>

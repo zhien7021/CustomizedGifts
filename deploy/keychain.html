@@ -2244,8 +2244,24 @@
         const orderTag = result.orderNo ? `【訂單編號：${result.orderNo}】` : '';
         setKcUploadStatus(
           'success',
-          `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的文字吊飾設計（檔名：${result.fileName || filename}）。請向工作人員報編號確認結帳！`
+          `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的文字吊飾設計（檔名：${result.fileName || filename}）。請點擊下方按鈕保存兌換收據：`
         );
+        const rParams = new URLSearchParams({
+          order: result.orderNo || '',
+          class: customerClass,
+          name: customerName,
+          item: '3D 文字吊飾',
+          detail: state.text || '',
+          time: now.toLocaleString('zh-TW')
+        });
+        const rLink = document.createElement('a');
+        rLink.href = `receipt.html?${rParams.toString()}`;
+        rLink.target = '_blank';
+        rLink.rel = 'noopener';
+        rLink.textContent = '🧾 開啟／截圖我的兌換收據';
+        rLink.className = 'inline-block mt-2 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-white font-bold text-xs no-underline';
+        document.getElementById('kcUploadStatus').appendChild(document.createElement('br'));
+        document.getElementById('kcUploadStatus').appendChild(rLink);
         setStatus(`已傳送至雲端：${result.fileName || filename}`, false);
       } catch (err) {
         console.error(err);
