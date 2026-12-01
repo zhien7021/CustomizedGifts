@@ -1691,6 +1691,7 @@ async function submitCardToCloud() {
         customerName,
         cardLabel: `${cardLabel || ''} (${acrylicType})`,
         preset: state.preset,
+        orderPrefix: 'C',
         timestamp: now.toISOString(),
       }),
     });
@@ -1704,9 +1705,10 @@ async function submitCardToCloud() {
       throw new Error(result.error || '雲端儲存失敗');
     }
 
+    const orderTag = result.orderNo ? `【訂單編號：${result.orderNo}】` : '';
     setUploadStatus(
       'success',
-      `✅ 送出成功！已收到「${customerClass} ${customerName}」的小卡設計（檔名：${result.fileName || filename}）。請向工作人員確認或結帳！`
+      `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的小卡設計（檔名：${result.fileName || filename}）。請向工作人員報編號確認結帳！`
     );
   } catch (err) {
     console.error(err);

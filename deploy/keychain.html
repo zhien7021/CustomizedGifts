@@ -2228,6 +2228,7 @@
             customerName,
             cardLabel: `${state.text || ''} (${state.fontKey || ''} | 底:${FILAMENT_COLOR_NAMES[state.baseColor] || state.baseColor} / 字:${FILAMENT_COLOR_NAMES[state.textColor] || state.textColor})`,
             preset: '3d-keychain',
+            orderPrefix: 'D',
             timestamp: now.toISOString(),
           }),
         });
@@ -2240,9 +2241,10 @@
           throw new Error(result.error || '雲端儲存失敗');
         }
 
+        const orderTag = result.orderNo ? `【訂單編號：${result.orderNo}】` : '';
         setKcUploadStatus(
           'success',
-          `✅ 送出成功！已收到「${customerClass} ${customerName}」的文字吊飾設計（檔名：${result.fileName || filename}）。請向工作人員確認或結帳！`
+          `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的文字吊飾設計（檔名：${result.fileName || filename}）。請向工作人員報編號確認結帳！`
         );
         setStatus(`已傳送至雲端：${result.fileName || filename}`, false);
       } catch (err) {

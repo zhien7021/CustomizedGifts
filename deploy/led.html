@@ -1619,6 +1619,7 @@
               customerName,
               cardLabel: `${state.text} (${fontCfg.label} | ${state.accentName} | ${geo.W}x${geo.H}mm)`,
               preset: 'led-keychain',
+              orderPrefix: 'L',
               timestamp: now.toISOString(),
             }),
           });
@@ -1631,9 +1632,10 @@
             throw new Error(result.error || '雲端儲存失敗');
           }
 
+          const orderTag = result.orderNo ? `【訂單編號：${result.orderNo}】` : '';
           setLedUploadStatus(
             'success',
-            `✅ 送出成功！已收到「${customerClass} ${customerName}」的點陣鑰匙圈設計（檔名：${result.fileName || filename}）。請向工作人員確認或結帳！`
+            `✅ 送出成功！${orderTag} 已收到「${customerClass} ${customerName}」的點陣鑰匙圈設計（檔名：${result.fileName || filename}）。請向工作人員報編號確認結帳！`
           );
           showToast('已成功送出點陣鑰匙圈訂單至雲端！');
         } catch (err) {
