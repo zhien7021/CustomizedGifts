@@ -32,18 +32,36 @@
       background: #141418;
       border: 1px solid #2a2a32;
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #fafafa;
+    }
+
+    .toolbar-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      color: #fafafa;
     }
 
-    .toolbar .hint {
-      font-size: 12.5px;
-      color: #d4d4d8;
+    .toolbar input {
+      flex: 1;
+      min-width: 160px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #09090b;
+      color: #fafafa;
+      font-size: 13.5px;
+      font-family: 'JetBrains Mono', 'Noto Sans TC', sans-serif;
+      outline: none;
+    }
+
+    .toolbar input:focus {
+      border-color: #f97316;
     }
 
     .toolbar-actions {
@@ -78,7 +96,6 @@
       border: 1px solid #3f3f46;
     }
 
-    /* Receipt Sheet */
     .receipt-sheet {
       width: 100%;
       max-width: 520px;
@@ -100,18 +117,11 @@
     .receipt-header {
       background: #18181b;
       color: #ffffff;
-      padding: 16px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 4px solid #f97316;
-    }
-
-    .receipt-brand {
+      padding: 15px 20px;
       display: flex;
       align-items: center;
       gap: 10px;
+      border-bottom: 4px solid #f97316;
     }
 
     .frc-badge {
@@ -123,6 +133,7 @@
       padding: 4px 10px;
       border-radius: 6px;
       letter-spacing: 0.5px;
+      shrink: 0;
     }
 
     .receipt-title h1 {
@@ -138,96 +149,52 @@
     }
 
     .receipt-body {
-      padding: 20px;
+      padding: 22px 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 18px;
     }
 
-    .order-no-box {
-      background: #fff7ed;
-      border: 2px dashed #f97316;
-      border-radius: 10px;
-      padding: 14px 16px;
+    .order-no-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      align-items: flex-end;
       gap: 12px;
+      padding: 14px 16px;
+      background: #fff7ed;
+      border: 1.5px solid #fdba74;
+      border-radius: 10px;
     }
 
     .order-no-label {
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
-      color: #9a3412;
+      color: #18181b;
+      white-space: nowrap;
+      line-height: 1.2;
     }
 
-    .order-no-value {
+    /* Continuous solid underline */
+    .order-no-line {
+      flex: 1;
+      min-height: 28px;
+      border-bottom: 2px solid #18181b;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 2px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 26px;
+      font-size: 22px;
       font-weight: 800;
       color: #ea580c;
       letter-spacing: 1px;
     }
 
-    .order-no-blank {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 22px;
-      font-weight: 700;
-      color: #18181b;
-      letter-spacing: 2px;
-    }
-
-    .info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 16px;
-      padding: 12px 14px;
-      background: #f4f4f5;
-      border-radius: 10px;
-      border: 1px solid #e4e4e7;
-      font-size: 13.5px;
-    }
-
-    .info-row {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .info-row.full {
-      grid-column: 1 / -1;
-    }
-
-    .info-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #71717a;
-    }
-
-    .info-val {
-      font-weight: 700;
-      color: #18181b;
-      word-break: break-word;
-    }
-
-    .checkbox-items {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 16px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #18181b;
-      margin-top: 2px;
-    }
-
     .notice-box {
-      border-top: 2px dashed #d4d4d8;
-      padding-top: 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 13.5px;
-      line-height: 1.65;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.7;
       color: #27272a;
     }
 
@@ -239,12 +206,12 @@
     .contact-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       background: #18181b;
       color: #fff;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
-      padding: 7px 12px;
+      padding: 8px 14px;
       border-radius: 8px;
       width: fit-content;
       margin-top: 2px;
@@ -293,26 +260,18 @@
 <body>
 
   <div class="toolbar">
-    <div class="hint" id="toolbarHint">📱 請直接截圖保存此收據，或列印留存作為兌換憑證</div>
-    <div class="toolbar-actions">
-      <button type="button" class="btn btn-secondary" id="btnPrintBlank4">🖨️ 列印空白紙本 (4張/頁)</button>
-      <button type="button" class="btn btn-primary" id="btnPrintSingle">🖨️ 列印本收據</button>
+    <div class="toolbar-row">
+      <input type="text" id="orderInput" placeholder="選填訂單編號（如 C001），留空即為空白底線" maxlength="20" />
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-secondary" id="btnPrintSingle">🖨️ 列印單張</button>
+        <button type="button" class="btn btn-primary" id="btnPrintMulti">🖨️ 列印 4 張/頁 (A4)</button>
+      </div>
     </div>
   </div>
 
   <div class="receipt-sheet" id="receiptSheet"></div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const orderNo = (params.get('order') || '').trim();
-    const customerClass = (params.get('class') || '').trim();
-    const customerName = (params.get('name') || '').trim();
-    const itemType = (params.get('item') || '').trim();
-    const itemDetail = (params.get('detail') || '').trim();
-    const timeParam = (params.get('time') || '').trim();
-
-    const isBlankMode = !orderNo && !customerClass && !customerName;
-
     function esc(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -321,68 +280,30 @@
         .replace(/"/g, '&quot;');
     }
 
-    function buildReceiptCardHtml(forceBlank = false) {
-      const useBlank = forceBlank || isBlankMode;
-      const orderHtml = (!useBlank && orderNo)
-        ? `<span class="order-no-value">${esc(orderNo)}</span>`
-        : `<span class="order-no-blank">__________</span>`;
-
-      const buyerHtml = (!useBlank && (customerClass || customerName))
-        ? `${esc(customerClass)}　${esc(customerName)}`
-        : `______ 班　______________`;
-
-      const itemHtml = (!useBlank && itemType)
-        ? `${esc(itemType)}${itemDetail ? `（${esc(itemDetail)}）` : ''}`
-        : `<div class="checkbox-items">
-             <span>□ 印刷小卡</span>
-             <span>□ 3D 吊飾</span>
-             <span>□ 點陣鑰匙圈</span>
-             <span>□ 按鈕小圖</span>
-           </div>`;
-
-      const timeStr = (!useBlank && timeParam)
-        ? esc(timeParam)
-        : (useBlank ? '____ / ____ / ____' : new Date().toLocaleString('zh-TW'));
-
+    function buildReceiptCardHtml(orderVal) {
+      const val = esc((orderVal || '').trim());
       return `
         <article class="receipt-card">
           <div class="receipt-header">
-            <div class="receipt-brand">
-              <span class="frc-badge">FRC10114</span>
-              <div class="receipt-title">
-                <h1>客製商品兌換收據</h1>
-                <p>效用等同於訂製之兌換用訂單</p>
-              </div>
+            <span class="frc-badge">FRC10114</span>
+            <div class="receipt-title">
+              <h1>客製商品兌換收據</h1>
+              <p>效用等同於訂製之兌換用訂單</p>
             </div>
           </div>
 
           <div class="receipt-body">
-            <div class="order-no-box">
+            <div class="order-no-row">
               <span class="order-no-label">訂單編號</span>
-              ${orderHtml}
-            </div>
-
-            <div class="info-grid">
-              <div class="info-row">
-                <span class="info-label">訂購人（班級 / 姓名）</span>
-                <span class="info-val">${buyerHtml}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">訂購日期</span>
-                <span class="info-val">${timeStr}</span>
-              </div>
-              <div class="info-row full">
-                <span class="info-label">訂製商品項目</span>
-                <div class="info-val">${itemHtml}</div>
-              </div>
+              <span class="order-no-line">${val}</span>
             </div>
 
             <div class="notice-box">
               <div>
-                📦 本商品<span class="notice-highlight">預計於 1–2 週內送至班上</span>，請妥善保存並<span class="notice-highlight">以此收據作為兌換憑證</span>。
+                預計於 <span class="notice-highlight">1–2 週內</span> 送至班上，以此收據作為兌換。
               </div>
               <div>
-                💬 若商品未送達或有相關疑問，請聯絡負責人：
+                若商品未送達或有相關疑問，請聯絡負責人：
               </div>
               <div class="contact-pill">
                 <span>負責人</span>
@@ -393,35 +314,38 @@
 
           <div class="receipt-footer">
             <span>FRC 10114 校慶客製禮品</span>
-            <span>兌換專用收據 · 請勿遺失</span>
+            <span>兌換專用收據 · 請妥善保存</span>
           </div>
         </article>
       `;
     }
 
     const sheet = document.getElementById('receiptSheet');
-    sheet.innerHTML = buildReceiptCardHtml(false);
+    const orderInput = document.getElementById('orderInput');
 
-    if (isBlankMode) {
-      document.getElementById('toolbarHint').textContent = '🖨️ 目前為空白手寫版收據，可點擊右側按鈕直接列印';
+    function render() {
+      sheet.innerHTML = buildReceiptCardHtml(orderInput.value);
     }
+
+    orderInput.addEventListener('input', render);
 
     document.getElementById('btnPrintSingle').addEventListener('click', () => {
       sheet.classList.remove('print-multi');
-      sheet.innerHTML = buildReceiptCardHtml(false);
+      render();
       window.print();
     });
 
-    document.getElementById('btnPrintBlank4').addEventListener('click', () => {
+    document.getElementById('btnPrintMulti').addEventListener('click', () => {
       sheet.classList.add('print-multi');
-      sheet.innerHTML = buildReceiptCardHtml(true).repeat(4);
+      sheet.innerHTML = buildReceiptCardHtml(orderInput.value).repeat(4);
       window.print();
-      // Restore after print dialog closes
       setTimeout(() => {
         sheet.classList.remove('print-multi');
-        sheet.innerHTML = buildReceiptCardHtml(false);
+        render();
       }, 500);
     });
+
+    render();
   </script>
 </body>
 </html>
