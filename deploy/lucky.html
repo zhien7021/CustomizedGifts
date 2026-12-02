@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸運拉霸抽獎機 | Lucky Slot Machine</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Font Awesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 載入 Canvas Confetti 彩帶特效庫 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- 載入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --item-h: 120px;
+        }
+
+        @media (min-width: 640px) {
+            :root {
+                --item-h: 150px;
+            }
+        }
+
+        /* 基礎設定：黑、橘、白現代街機風格，確保捲動正常不被裁切 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Noto Sans TC', "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+            background: radial-gradient(circle at top center, #1e1e24 0%, #0e0e10 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .emoji-font {
+            font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+            line-height: 1;
+        }
+
+        /* 霓虹燈標題發光動畫 (亮橘與純白光暈) */
+        @keyframes neonPulse {
+            0%, 100% {
+                text-shadow: 
+                    0 0 6px #ffffff,
+                    0 0 16px #ff6b00,
+                    0 0 32px #ff8800,
+                    0 0 60px rgba(255, 107, 0, 0.65);
+            }
+            50% {
+                text-shadow: 
+                    0 0 4px #ffffff,
+                    0 0 10px #ff6b00,
+                    0 0 22px #cc5500;
+            }
+        }
+
+        .neon-title {
+            animation: neonPulse 2.5s infinite alternate;
+        }
+
+        /* 街機霧面黑金屬質感外框 + 亮橘邊框 */
+        .arcade-cabinet {
+            background: linear-gradient(145deg, #222227, #131316);
+            border: 5px solid #ff6b00;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.9),
+                inset 0 0 30px rgba(0, 0, 0, 0.85),
+                0 0 28px rgba(255, 107, 0, 0.35);
+        }
+
+        .orange-bezel {
+            background: linear-gradient(180deg, #ff8800 0%, #ff6b00 50%, #c2410c 100%);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 6px 14px rgba(0, 0, 0, 0.65);
+        }
+
+        /* 跑馬燈燈泡動畫 (純白與亮橘交替閃爍) */
+        @keyframes bulbBlinkEven {
+            0%, 49% { background-color: #ffffff; box-shadow: 0 0 10px #ffffff, 0 0 18px #ff8800; }
+            50%, 100% { background-color: #ff6b00; box-shadow: 0 0 6px #ff6b00; }
+        }
+        @keyframes bulbBlinkOdd {
+            0%, 49% { background-color: #ff6b00; box-shadow: 0 0 6px #ff6b00; }
+            50%, 100% { background-color: #ffffff; box-shadow: 0 0 10px #ffffff, 0 0 18px #ff8800; }
+        }
+        .bulb-even { animation: bulbBlinkEven 0.9s infinite; }
+        .bulb-odd { animation: bulbBlinkOdd 0.9s infinite; }
+
+        /* 滾輪視窗：精準鎖定高度與純白背景，上下邊緣立體陰影遮罩 */
+        .reel-window {
+            height: var(--item-h);
+            background: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .reel-window::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            box-shadow: 
+                inset 0 18px 18px -10px rgba(0, 0, 0, 0.55),
+                inset 0 -18px 18px -10px rgba(0, 0, 0, 0.55),
+                inset 0 0 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 中獎高亮線 (亮橘色水平光束) */
+        .payline {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255, 107, 0, 0.75);
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 0 8px rgba(255, 107, 0, 0.95);
+        }
+
+        /* 滾輪長條與單格項目：高度嚴格等於 --item-h 確保 100% 垂直置中 */
+        .reel-strip {
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .reel-item {
+            height: var(--item-h);
+            min-height: var(--item-h);
+            max-height: var(--item-h);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid #e4e4e7;
+            padding: 6px;
+            text-align: center;
+            background: #ffffff;
+        }
+
+        /* 高速滾動動態模糊 */
+        .blur-motion {
+            filter: blur(2px);
+        }
+
+        /* 立體黑色拉桿與亮橘色球頭設計 */
+        .lever-base {
+            background: linear-gradient(90deg, #18181b, #3f3f46, #09090b);
+            border: 3px solid #ff6b00;
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.8);
+        }
+
+        .lever-arm {
+            transform-origin: bottom center;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .lever-arm.pulled {
+            transform: rotateX(55deg) scaleY(0.75);
+        }
+
+        .lever-knob {
+            background: radial-gradient(circle at 30% 30%, #ffb703, #ff6b00 60%, #9a3412 100%);
+            border: 2px solid #ffffff;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7), 0 0 15px rgba(255, 107, 0, 0.6);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .lever-arm.pulled .lever-knob {
+            transform: translateY(15px) scale(1.1);
+        }
+
+        /* 街機亮橘大按鈕 */
+        .spin-btn {
+            background: linear-gradient(180deg, #ff8800 0%, #ff6b00 50%, #ea580c 100%);
+            border: 3px solid #ffffff;
+            box-shadow: 0 7px 0 #9a3412, 0 14px 22px rgba(0, 0, 0, 0.75);
+            transition: all 0.1s ease;
+        }
+        .spin-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        .spin-btn:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #9a3412, 0 5px 10px rgba(0, 0, 0, 0.75);
+        }
+        .spin-btn:disabled {
+            filter: grayscale(0.75);
+            cursor: not-allowed;
+        }
+
+        /* 錯誤震動動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 自適應 64 圖示網格 */
+        .emoji-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+            gap: 8px;
+        }
+
+        /* 自訂捲軸 (黑橘配色) */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #141417;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ff6b00;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen">
+
+    <!-- 頂部工具列：音效切換 & 低調後台齒輪按鈕 -->
+    <header class="w-full max-w-6xl mx-auto p-4 flex justify-between items-center relative z-30">
+        <button id="muteBtn" onclick="toggleMute()" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-orange-500/40 text-orange-400 text-sm transition cursor-pointer" title="切換音效">
+            <i id="muteIcon" class="fa-solid fa-volume-high"></i>
+            <span id="muteText" class="hidden sm:inline font-medium">音效開啟</span>
+        </button>
+
+        <button onclick="openAdminLogin()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/5 hover:bg-orange-500/20 text-zinc-300 hover:text-white text-xs transition border border-white/15 hover:border-orange-500/60 cursor-pointer" title="管理員後台設定">
+            <i class="fa-solid fa-gear text-orange-500"></i>
+            <span>後台設定</span>
+        </button>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 1. 前台拉霸機主畫面 (Guest View)            -->
+    <!-- ========================================== -->
+    <main id="guestView" class="flex-1 flex flex-col items-center justify-center px-3 sm:px-6 pb-8 w-full">
+        
+        <!-- 標題與霓虹招牌 -->
+        <div class="text-center mb-5 sm:mb-7">
+            <div class="inline-block px-4 py-1 rounded-full bg-orange-500/15 border border-orange-500/60 text-orange-400 text-[11px] sm:text-xs font-bold tracking-widest mb-2">
+                ★ GRAND LUCKY SLOT MACHINE ★
+            </div>
+            <h1 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-wider neon-title">
+                幸運拉霸抽獎機
+            </h1>
+        </div>
+
+        <!-- 機台主體 + 右側拉桿容器 (確保小螢幕不溢出) -->
+        <div class="flex items-center justify-center w-full max-w-3xl mx-auto">
+            
+            <!-- 街機外殼 -->
+            <div class="arcade-cabinet rounded-3xl p-3.5 sm:p-6 flex-1 min-w-0 max-w-2xl relative z-10">
+                
+                <!-- 頂部跑馬燈泡列 -->
+                <div id="topBulbs" class="flex justify-between px-1 sm:px-2 mb-3"></div>
+
+                <!-- 亮橘內框與滾輪視窗 -->
+                <div class="orange-bezel p-2.5 sm:p-4 rounded-2xl">
+                    <div class="bg-[#0e0e10] p-2 sm:p-3 rounded-xl relative border border-white/25">
+                        <!-- 中獎亮橘線指示器 -->
+                        <div class="payline"></div>
+                        <div class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-0 h-0 border-t-[9px] border-t-transparent border-b-[9px] border-b-transparent border-l-[13px] border-l-orange-500 z-30"></div>
+                        <div class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1 w-0 h-0 border-t-[9px] border-t-transparent border-b-[9px] border-b-transparent border-r-[13px] border-r-orange-500 z-30"></div>
+
+                        <!-- 三個純白底色垂直滾輪視窗 -->
+                        <div class="grid grid-cols-3 gap-2 sm:gap-3.5">
+                            <!-- 滾輪 1 (左) -->
+                            <div class="reel-window rounded-lg border-2 border-orange-500">
+                                <div id="reel0" class="reel-strip"></div>
+                            </div>
+                            <!-- 滾輪 2 (中) -->
+                            <div class="reel-window rounded-lg border-2 border-orange-500">
+                                <div id="reel1" class="reel-strip"></div>
+                            </div>
+                            <!-- 滾輪 3 (右) -->
+                            <div class="reel-window rounded-lg border-2 border-orange-500">
+                                <div id="reel2" class="reel-strip"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部跑馬燈泡列 -->
+                <div id="bottomBulbs" class="flex justify-between px-1 sm:px-2 mt-3 mb-4"></div>
+
+                <!-- 狀態提示燈箱 -->
+                <div class="bg-[#0e0e10] border-2 border-orange-500/60 rounded-xl py-2.5 px-3 mb-4 text-center shadow-inner">
+                    <p id="statusBanner" class="text-white font-bold text-sm sm:text-base tracking-wide">
+                        拉動右側拉桿、按下按鈕或按空白鍵試試手氣！
+                    </p>
+                </div>
+
+                <!-- 啟動按鈕 -->
+                <div class="flex justify-center">
+                    <button id="spinBtn" onclick="startSpin()" class="spin-btn w-full sm:w-auto px-8 sm:px-12 py-3.5 sm:py-4 rounded-2xl text-white font-black text-lg sm:text-2xl tracking-wider flex items-center justify-center gap-3 cursor-pointer">
+                        <i class="fa-solid fa-play"></i>
+                        <span>立即抽獎 / SPIN</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右側立體黑色拉桿 + 亮橘色球頭 (自適應寬度不擠壓主機) -->
+            <div onclick="startSpin()" class="cursor-pointer flex flex-col items-center shrink-0 pl-1 sm:pl-2 z-0 group" title="點擊拉動拉桿！">
+                <div class="relative h-40 sm:h-52 w-9 sm:w-14 flex flex-col items-center justify-end">
+                    <!-- 黑色金屬搖臂與球頭 -->
+                    <div id="leverArm" class="lever-arm w-2.5 sm:w-4 h-32 sm:h-40 bg-gradient-to-r from-zinc-800 via-zinc-500 to-zinc-900 border-x border-zinc-400/40 rounded-t-full relative flex justify-center shadow-lg">
+                        <!-- 亮橘色大球頭 -->
+                        <div class="lever-knob w-9 h-9 sm:w-13 sm:h-13 rounded-full -top-5 absolute group-hover:brightness-110 flex items-center justify-center" style="width: clamp(36px, 8vw, 52px); height: clamp(36px, 8vw, 52px);">
+                            <div class="w-2.5 h-2.5 rounded-full bg-white/75 -translate-x-1.5 -translate-y-1.5"></div>
+                        </div>
+                    </div>
+                    <!-- 機身連接底座 -->
+                    <div class="lever-base w-7 sm:w-11 h-12 sm:h-16 rounded-r-xl -ml-2"></div>
+                </div>
+                <span class="text-[10px] sm:text-[11px] text-orange-400 font-black mt-1 tracking-widest">PULL</span>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 客人頁面：獎項一覽表 (依大獎至最小獎自動排序)   -->
+        <!-- ========================================== -->
+        <div class="w-full max-w-2xl mx-auto mt-7 sm:mt-9">
+            <div class="bg-[#18181b]/95 border-2 border-orange-500/50 rounded-3xl p-4 sm:p-6 shadow-[0_12px_35px_rgba(0,0,0,0.75)]">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500 text-orange-400 flex items-center justify-center">
+                            <i class="fa-solid fa-trophy"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black text-white tracking-wide">本場豪華獎項一覽</h2>
+                            <p class="text-[11px] text-zinc-400">依大獎至精選好禮順序排列（三格連線即中獎）</p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-500/40 text-orange-400 text-[11px] font-bold">
+                        PRIZE LIST
+                    </span>
+                </div>
+
+                <!-- 獎項列表渲染容器 (嚴格隱藏所有機率數值) -->
+                <div id="guestPrizeShowcase" class="space-y-2.5">
+                    <!-- 由 JS 動態依機率升冪排序渲染 -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. 後台設定頁面 (Admin Settings View)       -->
+    <!-- ========================================== -->
+    <section id="adminView" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 pb-12 relative z-20">
+        <div class="bg-[#18181b] border-2 border-orange-500/70 rounded-3xl p-4 sm:p-8 shadow-2xl">
+            
+            <!-- 後台頁首 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5 mb-6">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-sliders text-orange-500"></i> 抽獎機後台管理系統
+                    </h2>
+                    <p class="text-zinc-400 text-xs sm:text-sm mt-1">設定獎項名稱、圖示、中獎權重與管理員密碼（自動儲存於本機瀏覽器）</p>
+                </div>
+                <button onclick="saveAndExitAdmin()" class="bg-orange-500 hover:bg-orange-400 text-white font-black px-5 py-3 rounded-xl shadow-lg border border-white/30 flex items-center justify-center gap-2 transition cursor-pointer shrink-0">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>儲存並返回抽獎機</span>
+                </button>
+            </div>
+
+            <!-- 獎項與機率設定區塊 -->
+            <div class="mb-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-6 bg-orange-500 rounded-full inline-block"></span>
+                        獎項與機率配置
+                    </h3>
+                    
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="weightSummaryBadge" class="px-3 py-1.5 rounded-lg text-sm font-bold bg-[#0e0e10] border border-zinc-700 text-white">
+                            總權重：<span id="totalWeightDisplay" class="text-orange-400">100</span>
+                        </div>
+                        <button onclick="normalizeWeights()" class="px-3 py-1.5 rounded-lg bg-orange-500/20 hover:bg-orange-500/35 border border-orange-500 text-orange-300 text-xs sm:text-sm font-bold transition cursor-pointer" title="將目前所有數值等比例換算為總和 100%">
+                            <i class="fa-solid fa-percent mr-1"></i>一鍵正規化為 100%
+                        </button>
+                        <button onclick="addPrizeItem()" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs sm:text-sm font-black transition cursor-pointer">
+                            <i class="fa-solid fa-plus mr-1"></i>新增獎項
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 操作提示列 -->
+                <div class="bg-[#0e0e10] border border-zinc-800 rounded-xl p-3 mb-4 text-xs text-zinc-300 flex flex-wrap items-center gap-2">
+                    <span class="text-orange-400 font-bold"><i class="fa-solid fa-lightbulb mr-1"></i>操作提示：</span>
+                    <span>點擊左側「挑選圖示」可開啟 64 個常用圖示庫；勾選「實體中獎」代表抽中時 3 個滾輪會停在相同圖案並噴發彩帶。</span>
+                </div>
+
+                <!-- 獎項列表容器 -->
+                <div id="prizeListContainer" class="space-y-3">
+                    <!-- 由 JS 動態渲染 -->
+                </div>
+            </div>
+
+            <!-- 下半部：開獎紀錄 & 系統安全設定 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6 border-t border-zinc-800">
+                
+                <!-- 近期開獎紀錄 -->
+                <div class="bg-[#0e0e10] rounded-2xl p-5 border border-zinc-800">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-orange-500"></i> 近期開獎紀錄
+                        </h3>
+                        <button onclick="clearHistory()" class="text-xs text-orange-400 hover:text-orange-300 underline cursor-pointer">
+                            清除紀錄
+                        </button>
+                    </div>
+                    <div id="historyList" class="max-h-56 overflow-y-auto space-y-2 pr-1 text-sm">
+                        <!-- 由 JS 動態渲染 -->
+                    </div>
+                </div>
+
+                <!-- 密碼變更與系統重置 -->
+                <div class="bg-[#0e0e10] rounded-2xl p-5 border border-zinc-800 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-shield-halved text-orange-500"></i> 安全與資料管理
+                        </h3>
+                        <div class="mb-4">
+                            <label class="block text-xs text-zinc-400 mb-1">修改管理員密碼</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="newAdminPassword" placeholder="輸入新密碼" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <button onclick="updatePassword()" class="bg-orange-500 hover:bg-orange-400 text-white font-bold px-4 py-2 rounded-lg text-sm transition cursor-pointer shrink-0">
+                                    更新密碼
+                                </button>
+                            </div>
+                            <p id="pwdUpdateMsg" class="text-xs text-orange-400 font-bold mt-1.5 hidden"></p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs text-zinc-400">想要重新開始配置嗎？</span>
+                        <button onclick="resetToDefaults()" class="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-orange-500/40 text-orange-400 text-xs font-bold transition cursor-pointer">
+                            <i class="fa-solid fa-rotate-left mr-1"></i>恢復預設獎項
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 底部儲存按鈕 -->
+            <div class="mt-8 flex justify-end">
+                <button onclick="saveAndExitAdmin()" class="w-full sm:w-auto bg-orange-500 hover:bg-orange-400 text-white font-black px-8 py-3.5 rounded-xl shadow-lg border border-white/30 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-check-circle"></i>
+                    <span>儲存並返回抽獎機</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. 管理員密碼驗證視窗 (Admin Login Modal)   -->
+    <!-- ========================================== -->
+    <div id="loginModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4" style="z-index: 9999;">
+        <div id="loginBox" class="bg-[#18181b] border-2 border-orange-500 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeAdminLogin()" class="absolute top-4 right-4 text-zinc-400 hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="text-center mb-5">
+                <div class="w-14 h-14 rounded-full bg-orange-500/15 border border-orange-500 text-orange-500 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="text-xl font-black text-white">管理員身分驗證</h3>
+                <p class="text-zinc-400 text-xs mt-1">請輸入密碼以進入獎項與機率設定</p>
+            </div>
+
+            <form onsubmit="verifyAdminPassword(event)">
+                <input type="password" id="adminPwdInput" placeholder="請輸入管理員密碼" class="w-full bg-[#0e0e10] border border-zinc-700 focus:border-orange-500 rounded-xl px-4 py-3 text-center text-white text-lg tracking-widest focus:outline-none mb-3">
+                <p id="loginErrorMsg" class="text-orange-400 font-bold text-xs text-center mb-3 hidden">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>密碼錯誤，請重新輸入！
+                </p>
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAdminLogin()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-sm transition cursor-pointer">
+                        取消
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-sm transition cursor-pointer">
+                        確認進入
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 4. 開獎結果彈出視窗 (Result Modal)          -->
+    <!-- ========================================== -->
+    <div id="resultModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4" style="z-index: 9999;">
+        <div id="resultCard" class="bg-gradient-to-b from-[#242429] to-[#0e0e10] border-4 border-orange-500 rounded-3xl max-w-md w-full p-7 text-center shadow-[0_0_50px_rgba(255,107,0,0.55)] transform transition-all">
+            <div id="resultBadge" class="inline-block px-4 py-1 rounded-full bg-orange-500 text-white font-black text-xs tracking-widest mb-4">
+                CONGRATULATIONS!
+            </div>
+            
+            <div id="resultEmoji" class="emoji-font text-7xl sm:text-8xl mb-4 animate-bounce">
+                📱
+            </div>
+            
+            <h3 id="resultHeading" class="text-2xl sm:text-3xl font-black text-white mb-2">
+                恭喜獲得大獎！
+            </h3>
+            
+            <p id="resultPrizeName" class="text-xl sm:text-2xl font-black text-orange-400 bg-black/60 py-3.5 px-4 rounded-xl border border-orange-500/50 mb-6">
+                頭獎 - iPhone 17
+            </p>
+
+            <button onclick="closeResultModal()" class="w-full py-3.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-lg border border-white/40 shadow-lg transition cursor-pointer">
+                太棒了！繼續抽獎
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 5. 常用圖示挑選彈窗 (Emoji Picker Modal)    -->
+    <!-- ========================================== -->
+    <div id="emojiPickerModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4" style="z-index: 9999;" onclick="if(event.target===this) closeEmojiPicker()">
+        <div class="bg-[#18181b] border-2 border-orange-500 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+                <h3 class="text-lg font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-icons text-orange-500"></i> 選擇獎項常用圖示 (64款)
+                </h3>
+                <button onclick="closeEmojiPicker()" class="text-zinc-400 hover:text-white cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div id="emojiGridContainer" class="max-h-[62vh] overflow-y-auto space-y-4 pr-1">
+                <!-- 由 JS 動態渲染分類圖示庫 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 6. 自訂確認/提示對話框 (取代 alert/confirm)  -->
+    <!-- ========================================== -->
+    <div id="customDialog" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4" style="z-index: 10000;">
+        <div class="bg-[#18181b] border border-orange-500/70 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <p id="dialogMessage" class="text-white text-base mb-5"></p>
+            <div id="dialogButtons" class="flex justify-center gap-3"></div>
+        </div>
+    </div>
+
+    <footer class="text-center py-3 text-xs text-zinc-500">
+        LUCKY SLOT LOTTERY SYSTEM &copy; 2026
+    </footer>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 資料結構與預設狀態管理 (localStorage)
+         * ==========================================
+         */
+        const STORAGE_KEYS = {
+            PRIZES: 'slot_lottery_prizes_v1',
+            PASSWORD: 'slot_lottery_password_v1',
+            HISTORY: 'slot_lottery_history_v1'
+        };
+
+        const DEFAULT_PRIZES = [
+            { id: 'p1', name: '頭獎 - iPhone 17', emoji: '📱', weight: 2, isWin: true },
+            { id: 'p2', name: '二獎 - 百貨禮券', emoji: '🎫', weight: 8, isWin: true },
+            { id: 'p3', name: '三獎 - 精品咖啡', emoji: '☕', weight: 20, isWin: true },
+            { id: 'p4', name: '四獎 - 神秘小禮', emoji: '🎁', weight: 30, isWin: true },
+            { id: 'p5', name: '銘謝惠顧', emoji: '🍀', weight: 40, isWin: false }
+        ];
+
+        // 5 大分類共 64 個常用圖示庫
+        const EMOJI_CATEGORIES = [
+            {
+                title: '🏆 大獎與尊榮 (12)',
+                emojis: ['👑', '🏆', '🥇', '🥈', '🥉', '💎', '💰', '💵', '🧧', '💳', '🌟', '⭐']
+            },
+            {
+                title: '🎁 禮品與派對 (12)',
+                emojis: ['🎁', '🎀', '🎉', '🎊', '🎈', '🎫', '🎟️', '🏷️', '🧸', '🎯', '🎲', '🎪']
+            },
+            {
+                title: '📱 3C 與奢華好禮 (12)',
+                emojis: ['📱', '💻', '⌚', '🎧', '🎮', '📷', '📺', '🚗', '✈️', '🏨', '🛍️', '👜']
+            },
+            {
+                title: '🍔 餐飲與美食券 (12)',
+                emojis: ['🍽️', '☕', '🧋', '🍔', '🍕', '🍣', '🍰', '🍦', '🍩', '🍺', '🍷', '🥂']
+            },
+            {
+                title: '🍀 幸運符號與銘謝惠顧 (16)',
+                emojis: ['🍀', '🔥', '⚡', '💖', '🌈', '☀️', '🎨', '💄', '👟', '😢', '💨', '🙏', '💦', '😅', '💪', '✨']
+            }
+        ];
+
+        let prizes = [];
+        let adminPassword = '10114';
+        let drawHistory = [];
+        let isSpinning = false;
+        let isMuted = false;
+        let activeEmojiEditIndex = -1;
+        let currentTopIndices = [0, 0, 0];
+
+        // 初始化資料
+        function initData() {
+            try {
+                const savedPrizes = localStorage.getItem(STORAGE_KEYS.PRIZES);
+                const savedPwd = localStorage.getItem(STORAGE_KEYS.PASSWORD);
+                const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+
+                if (savedPrizes) {
+                    const parsed = JSON.parse(savedPrizes);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        prizes = parsed;
+                    } else {
+                        prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+                    }
+                } else {
+                    prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+                }
+
+                if (savedPwd) adminPassword = savedPwd;
+                if (savedHistory) drawHistory = JSON.parse(savedHistory) || [];
+            } catch (e) {
+                console.error('讀取本機設定失敗，載入預設值:', e);
+                prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PRIZES, JSON.stringify(prizes));
+                localStorage.setItem(STORAGE_KEYS.PASSWORD, adminPassword);
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(drawHistory));
+            } catch (e) {
+                console.error('儲存本機設定失敗:', e);
+            }
+        }
+
+        /**
+         * ==========================================
+         * 2. Web Audio API 復古街機合成音效
+         * ==========================================
+         */
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('muteIcon');
+            const text = document.getElementById('muteText');
+            if (isMuted) {
+                icon.className = 'fa-solid fa-volume-xmark text-zinc-500';
+                text.textContent = '音效靜音';
+            } else {
+                icon.className = 'fa-solid fa-volume-high';
+                text.textContent = '音效開啟';
+            }
+        }
+
+        // 拉桿下拉音效
+        function playLeverSound() {
+            if (isMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.18);
+
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.18);
+        }
+
+        // 滾輪滴答聲
+        function playTickSound() {
+            if (isMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.04);
+
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.04);
+        }
+
+        // 單輪停止音效
+        function playReelStopSound(reelIndex) {
+            if (isMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const baseFreq = 260 + reelIndex * 70;
+            osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.12);
+
+            gain.gain.setValueAtTime(0.25, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.12);
+        }
+
+        // 中獎歡呼和弦
+        function playWinSound() {
+            if (isMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                const startTime = ctx.currentTime + idx * 0.1;
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                gain.gain.setValueAtTime(0.22, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.45);
+            });
+        }
+
+        // 未中獎音效
+        function playLoseSound() {
+            if (isMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const notes = [330, 277.18];
+            notes.forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                const startTime = ctx.currentTime + idx * 0.18;
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                gain.gain.setValueAtTime(0.16, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.3);
+            });
+        }
+
+        /**
+         * ==========================================
+         * 3. 街機跑馬燈泡與滾輪初始化 (精準高度計算)
+         * ==========================================
+         */
+        function renderBulbs() {
+            const topContainer = document.getElementById('topBulbs');
+            const bottomContainer = document.getElementById('bottomBulbs');
+            const count = 11;
+            let topHTML = '';
+            let bottomHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const clsEven = i % 2 === 0 ? 'bulb-even' : 'bulb-odd';
+                const clsOdd = i % 2 === 0 ? 'bulb-odd' : 'bulb-even';
+                topHTML += `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full inline-block ${clsEven}"></span>`;
+                bottomHTML += `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full inline-block ${clsOdd}"></span>`;
+            }
+            topContainer.innerHTML = topHTML;
+            bottomContainer.innerHTML = bottomHTML;
+        }
+
+        // 精準取得單格滾輪實際渲染高度 (防止縮放或響應式斷點誤差)
+        function getExactItemHeight() {
+            const sampleWindow = document.querySelector('.reel-window');
+            if (sampleWindow) {
+                const rect = sampleWindow.getBoundingClientRect();
+                if (rect.height > 0) return rect.height;
+            }
+            return window.innerWidth >= 640 ? 150 : 120;
+        }
+
+        function createReelItemHTML(prize) {
+            return `
+                <div class="reel-item select-none">
+                    <div class="emoji-font text-4xl sm:text-5xl mb-1.5 drop-shadow-sm">${prize.emoji}</div>
+                    <div class="text-xs sm:text-sm font-black text-zinc-900 line-clamp-1 px-1">${escapeHTML(prize.name)}</div>
+                </div>
+            `;
+        }
+
+        // 渲染初始滾輪畫面
+        function renderInitialReels() {
+            for (let r = 0; r < 3; r++) {
+                const strip = document.getElementById(`reel${r}`);
+                const initIdx = r % prizes.length;
+                currentTopIndices[r] = initIdx;
+                strip.style.transition = 'none';
+                strip.style.transform = 'translate3d(0, 0, 0)';
+                strip.innerHTML = createReelItemHTML(prizes[initIdx]);
+            }
+        }
+
+        // 渲染客人頁面獎項一覽表：由大獎(機率最小)一路排序至最小獎(機率最大)，不顯示機率數值
+        function renderGuestPrizeList() {
+            const container = document.getElementById('guestPrizeShowcase');
+            if (!container) return;
+
+            if (!prizes || prizes.length === 0) {
+                container.innerHTML = `<p class="text-zinc-500 text-center py-4 text-sm">目前尚未設定獎項</p>`;
+                return;
+            }
+
+            // 複製並排序：實體中獎項目優先，且依權重升冪排序（權重愈小＝愈稀有大獎排最前面；權重愈大＝最小獎排最後面）
+            const sortedPrizes = [...prizes].sort((a, b) => {
+                if (a.isWin !== b.isWin) {
+                    return a.isWin ? -1 : 1;
+                }
+                const weightA = Math.max(0, Number(a.weight) || 0);
+                const weightB = Math.max(0, Number(b.weight) || 0);
+                return weightA - weightB;
+            });
+
+            let winRank = 0;
+            container.innerHTML = sortedPrizes.map((prize) => {
+                if (prize.isWin) {
+                    winRank++;
+                    const isTop1 = winRank === 1;
+                    const isTop2 = winRank === 2;
+                    const isTop3 = winRank === 3;
+
+                    let cardStyle = 'bg-[#0e0e10] border-zinc-800 hover:border-orange-500/40';
+                    let badgeStyle = 'bg-zinc-800 text-zinc-300 border-zinc-700';
+                    let badgeLabel = `NO.${winRank}`;
+                    let titleStyle = 'text-white';
+                    let tagHTML = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">中獎好禮</span>`;
+
+                    if (isTop1) {
+                        cardStyle = 'bg-gradient-to-r from-orange-500/20 via-[#1c1510] to-[#0e0e10] border-orange-500 shadow-[0_0_20px_rgba(255,107,0,0.2)]';
+                        badgeStyle = 'bg-orange-500 text-white border-white/50 shadow-sm';
+                        badgeLabel = '👑 特等大獎';
+                        titleStyle = 'text-orange-300';
+                        tagHTML = `<span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-orange-500 text-white shrink-0">最大獎</span>`;
+                    } else if (isTop2) {
+                        cardStyle = 'bg-gradient-to-r from-orange-500/10 to-[#0e0e10] border-orange-500/60';
+                        badgeStyle = 'bg-white text-zinc-950 border-orange-500';
+                        badgeLabel = '🥈 精選貳獎';
+                        titleStyle = 'text-white';
+                        tagHTML = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 shrink-0">大獎</span>`;
+                    } else if (isTop3) {
+                        cardStyle = 'bg-[#121215] border-orange-500/40';
+                        badgeStyle = 'bg-zinc-800 text-orange-400 border-orange-500/50';
+                        badgeLabel = '🥉 人氣參獎';
+                        titleStyle = 'text-white';
+                    }
+
+                    return `
+                        <div class="flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl border transition ${cardStyle}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="px-2.5 py-1 rounded-lg border text-[11px] font-black tracking-wider shrink-0 ${badgeStyle}">
+                                    ${badgeLabel}
+                                </span>
+                                <span class="emoji-font text-2xl sm:text-3xl shrink-0">${prize.emoji}</span>
+                                <span class="font-black text-sm sm:text-base truncate ${titleStyle}">
+                                    ${escapeHTML(prize.name)}
+                                </span>
+                            </div>
+                            ${tagHTML}
+                        </div>
+                    `;
+                } else {
+                    // 未中獎項目（如銘謝惠顧）排在最底部，樣式低調且不顯示機率
+                    return `
+                        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border border-zinc-800/80 bg-[#0e0e10]/60 opacity-75">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="px-2.5 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-500 text-[11px] font-bold shrink-0">
+                                    參與祝福
+                                </span>
+                                <span class="emoji-font text-xl sm:text-2xl shrink-0">${prize.emoji}</span>
+                                <span class="font-bold text-xs sm:text-sm text-zinc-400 truncate">
+                                    ${escapeHTML(prize.name)}
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-zinc-500 shrink-0">再接再厲</span>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        /**
+         * ==========================================
+         * 4. 加權機率演算法與拉霸旋轉物理邏輯
+         * ==========================================
+         */
+        function drawWeightedPrize() {
+            const validPrizes = prizes.filter(p => Number(p.weight) > 0);
+            if (validPrizes.length === 0) {
+                return { prize: prizes[0], index: 0 };
+            }
+
+            const totalWeight = validPrizes.reduce((sum, p) => sum + Number(p.weight), 0);
+            let randomVal = Math.random() * totalWeight;
+
+            for (let i = 0; i < validPrizes.length; i++) {
+                randomVal -= Number(validPrizes[i].weight);
+                if (randomVal <= 0) {
+                    const originalIndex = prizes.findIndex(p => p.id === validPrizes[i].id);
+                    return { prize: validPrizes[i], index: originalIndex };
+                }
+            }
+
+            const last = validPrizes[validPrizes.length - 1];
+            return { prize: last, index: prizes.findIndex(p => p.id === last.id) };
+        }
+
+        // 決定三個滾輪最終停止的獎項索引
+        function determineFinalReelIndices(drawnResult) {
+            const targetIdx = drawnResult.index;
+            if (drawnResult.prize.isWin) {
+                // 實體中獎：3 個滾輪停在完全相同的獎項
+                return [targetIdx, targetIdx, targetIdx];
+            } else {
+                // 未中獎：確保 3 個滾輪不會全部相同
+                const len = prizes.length;
+                if (len === 1) return [0, 0, 0];
+
+                let idx0 = targetIdx;
+                let idx1 = (targetIdx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+                let idx2 = Math.floor(Math.random() * len);
+
+                if (idx0 === idx1 && idx1 === idx2) {
+                    idx2 = (idx2 + 1) % len;
+                }
+                return [idx0, idx1, idx2];
+            }
+        }
+
+        function startSpin() {
+            if (isSpinning) return;
+            if (!prizes || prizes.length === 0) {
+                showCustomAlert('目前沒有設定任何獎項，請先至後台新增獎項！');
+                return;
+            }
+
+            isSpinning = true;
+            const spinBtn = document.getElementById('spinBtn');
+            const leverArm = document.getElementById('leverArm');
+            const statusBanner = document.getElementById('statusBanner');
+
+            spinBtn.disabled = true;
+            leverArm.classList.add('pulled');
+            playLeverSound();
+
+            statusBanner.textContent = '祝您好運！滾輪高速旋轉中...';
+            statusBanner.className = 'text-orange-400 font-black text-sm sm:text-base tracking-wide animate-pulse';
+
+            setTimeout(() => {
+                leverArm.classList.remove('pulled');
+            }, 400);
+
+            // 抽出結果並決定三輪目標
+            const drawn = drawWeightedPrize();
+            const finalIndices = determineFinalReelIndices(drawn);
+            const itemHeight = getExactItemHeight();
+
+            // 播放滾動滴答聲
+            const tickInterval = setInterval(() => {
+                if (isSpinning) playTickSound();
+            }, 95);
+
+            // 依序啟動三個滾輪 (左、中、右依序減速停止)
+            const durations = [1600, 2200, 2800];
+            const extraLoops = [14, 20, 26];
+            let completedReels = 0;
+
+            for (let r = 0; r < 3; r++) {
+                const strip = document.getElementById(`reel${r}`);
+                const startPrize = prizes[currentTopIndices[r]] || prizes[0];
+                const targetIdx = finalIndices[r];
+                const targetPrize = prizes[targetIdx];
+
+                // 建構長條序列：[起始可見項目, ...隨機過場項目..., 目標停止項目]
+                const totalSteps = extraLoops[r];
+                let stripHTML = createReelItemHTML(startPrize);
+
+                for (let step = 1; step < totalSteps; step++) {
+                    const randPrize = prizes[Math.floor(Math.random() * prizes.length)];
+                    stripHTML += createReelItemHTML(randPrize);
+                }
+                stripHTML += createReelItemHTML(targetPrize);
+
+                // 重置位置至頂端 (0px)
+                strip.style.transition = 'none';
+                strip.style.transform = 'translate3d(0, 0, 0)';
+                strip.innerHTML = stripHTML;
+
+                // 強制瀏覽器重繪 (Reflow)
+                void strip.offsetHeight;
+
+                // 計算精準位移距離，讓最後一格完美置中於視窗
+                const finalY = -(totalSteps * itemHeight);
+                strip.classList.add('blur-motion');
+                strip.style.transition = `transform ${durations[r]}ms cubic-bezier(0.12, 0.85, 0.25, 1)`;
+                strip.style.transform = `translate3d(0, ${finalY}px, 0)`;
+
+                setTimeout(() => {
+                    strip.classList.remove('blur-motion');
+                    playReelStopSound(r);
+
+                    // 動畫結束後定格為單一項目於 0px，確保視窗縮放時依然 100% 置中
+                    currentTopIndices[r] = targetIdx;
+                    strip.style.transition = 'none';
+                    strip.style.transform = 'translate3d(0, 0, 0)';
+                    strip.innerHTML = createReelItemHTML(targetPrize);
+
+                    completedReels++;
+                    if (completedReels === 3) {
+                        clearInterval(tickInterval);
+                        handleSpinComplete(drawn.prize);
+                    }
+                }, durations[r] + 30);
+            }
+        }
+
+        function handleSpinComplete(wonPrize) {
+            isSpinning = false;
+            const spinBtn = document.getElementById('spinBtn');
+            const statusBanner = document.getElementById('statusBanner');
+            spinBtn.disabled = false;
+
+            // 記錄歷史
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            drawHistory.unshift({
+                time: timeStr,
+                name: wonPrize.name,
+                emoji: wonPrize.emoji,
+                isWin: wonPrize.isWin
+            });
+            if (drawHistory.length > 50) drawHistory.pop();
+            saveData();
+
+            if (wonPrize.isWin) {
+                statusBanner.textContent = `🎉 恭喜抽中：【${wonPrize.name}】！`;
+                statusBanner.className = 'text-orange-400 font-black text-base sm:text-lg tracking-wide';
+                playWinSound();
+                triggerConfetti();
+            } else {
+                statusBanner.textContent = `結果：【${wonPrize.name}】— 再接再厲！`;
+                statusBanner.className = 'text-zinc-300 font-bold text-sm sm:text-base tracking-wide';
+                playLoseSound();
+            }
+
+            setTimeout(() => {
+                showResultModal(wonPrize);
+            }, 350);
+        }
+
+        // 噴發橘、白、金三色彩帶特效
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 110,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#ff6b00', '#ffffff', '#ff9e00', '#ffb703', '#18181b']
+                });
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 65,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0 },
+                        colors: ['#ff6b00', '#ffffff', '#ffb703']
+                    });
+                    confetti({
+                        particleCount: 65,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1 },
+                        colors: ['#ff6b00', '#ffffff', '#ffb703']
+                    });
+                }, 280);
+            }
+        }
+
+        // 顯示開獎彈出視窗
+        function showResultModal(prize) {
+            const modal = document.getElementById('resultModal');
+            const card = document.getElementById('resultCard');
+            const badge = document.getElementById('resultBadge');
+            const emoji = document.getElementById('resultEmoji');
+            const heading = document.getElementById('resultHeading');
+            const prizeName = document.getElementById('resultPrizeName');
+
+            emoji.textContent = prize.emoji;
+            prizeName.textContent = prize.name;
+
+            if (prize.isWin) {
+                card.className = 'bg-gradient-to-b from-[#242429] to-[#0e0e10] border-4 border-orange-500 rounded-3xl max-w-md w-full p-7 text-center shadow-[0_0_50px_rgba(255,107,0,0.65)] transform transition-all';
+                badge.textContent = '★ CONGRATULATIONS ★';
+                badge.className = 'inline-block px-4 py-1 rounded-full bg-orange-500 text-white font-black text-xs tracking-widest mb-4';
+                heading.textContent = '恭喜您抽中大獎！';
+                heading.className = 'text-2xl sm:text-3xl font-black text-white mb-2';
+                prizeName.className = 'text-xl sm:text-2xl font-black text-orange-400 bg-black/60 py-3.5 px-4 rounded-xl border border-orange-500/60 mb-6';
+            } else {
+                card.className = 'bg-gradient-to-b from-zinc-900 to-[#0e0e10] border-2 border-zinc-600 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl transform transition-all';
+                badge.textContent = 'GOOD LUCK NEXT TIME';
+                badge.className = 'inline-block px-4 py-1 rounded-full bg-zinc-700 text-white font-bold text-xs tracking-widest mb-4';
+                heading.textContent = '差一點點就中獎了！';
+                heading.className = 'text-2xl sm:text-3xl font-bold text-zinc-200 mb-2';
+                prizeName.className = 'text-xl sm:text-2xl font-bold text-white bg-black/50 py-3.5 px-4 rounded-xl border border-zinc-700 mb-6';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResultModal() {
+            const modal = document.getElementById('resultModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * ==========================================
+         * 5. 管理員驗證與後台設定系統
+         * ==========================================
+         */
+        function openAdminLogin() {
+            if (isSpinning) return;
+            const modal = document.getElementById('loginModal');
+            const input = document.getElementById('adminPwdInput');
+            const errorMsg = document.getElementById('loginErrorMsg');
+
+            input.value = '';
+            errorMsg.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 80);
+        }
+
+        function closeAdminLogin() {
+            const modal = document.getElementById('loginModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyAdminPassword(e) {
+            e.preventDefault();
+            const input = document.getElementById('adminPwdInput');
+            const loginBox = document.getElementById('loginBox');
+            const errorMsg = document.getElementById('loginErrorMsg');
+
+            if (input.value === adminPassword) {
+                closeAdminLogin();
+                enterAdminView();
+            } else {
+                errorMsg.classList.remove('hidden');
+                loginBox.classList.remove('animate-shake');
+                void loginBox.offsetWidth;
+                loginBox.classList.add('animate-shake');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function enterAdminView() {
+            document.getElementById('guestView').classList.add('hidden');
+            document.getElementById('adminView').classList.remove('hidden');
+            renderAdminPrizeList();
+            renderHistoryList();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveAndExitAdmin() {
+            if (prizes.length === 0) {
+                showCustomAlert('請至少保留 1 個獎項！');
+                return;
+            }
+            const totalWeight = prizes.reduce((sum, p) => sum + Math.max(0, Number(p.weight) || 0), 0);
+            if (totalWeight <= 0) {
+                showCustomAlert('所有獎項的總權重必須大於 0，請調整機率數值！');
+                return;
+            }
+
+            prizes.forEach(p => {
+                if (!p.name || p.name.trim() === '') p.name = '未命名獎項';
+                if (!p.emoji || p.emoji.trim() === '') p.emoji = '🎁';
+                p.weight = Math.max(0, Number(p.weight) || 0);
+            });
+
+            saveData();
+            renderInitialReels();
+            renderGuestPrizeList();
+
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('guestView').classList.remove('hidden');
+            document.getElementById('statusBanner').textContent = '拉動右側拉桿、按下按鈕或按空白鍵試試手氣！';
+            document.getElementById('statusBanner').className = 'text-white font-bold text-sm sm:text-base tracking-wide';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderAdminPrizeList() {
+            const container = document.getElementById('prizeListContainer');
+            const totalWeight = prizes.reduce((sum, p) => sum + Math.max(0, Number(p.weight) || 0), 0);
+            
+            const totalDisplay = document.getElementById('totalWeightDisplay');
+            totalDisplay.textContent = Number.isInteger(totalWeight) ? totalWeight : totalWeight.toFixed(1);
+            if (Math.abs(totalWeight - 100) < 0.01) {
+                totalDisplay.className = 'text-white font-black';
+            } else {
+                totalDisplay.className = 'text-orange-400 font-black';
+            }
+
+            let html = '';
+            prizes.forEach((prize, index) => {
+                const w = Math.max(0, Number(prize.weight) || 0);
+                const actualPct = totalWeight > 0 ? ((w / totalWeight) * 100).toFixed(1) : '0.0';
+
+                html += `
+                <div class="bg-[#0e0e10] border border-zinc-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center gap-3 transition hover:border-orange-500/60">
+                    
+                    <!-- Emoji 顯示與點擊開啟豐富圖示庫 -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input type="text" value="${escapeHTML(prize.emoji)}" maxlength="4"
+                            onchange="updatePrizeField(${index}, 'emoji', this.value)"
+                            class="emoji-font w-14 h-12 text-2xl text-center bg-zinc-900 border border-zinc-700 rounded-xl text-white focus:outline-none focus:border-orange-500" title="直接輸入或點擊右側挑選圖示">
+                        <button type="button" onclick="openEmojiPicker(${index})" 
+                            class="h-12 px-3 rounded-xl bg-zinc-900 hover:bg-orange-500/20 border border-zinc-700 hover:border-orange-500 text-orange-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-icons"></i>
+                            <span>挑選圖示</span>
+                        </button>
+                    </div>
+
+                    <!-- 獎項名稱 -->
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[11px] text-zinc-400 mb-0.5">獎項名稱</label>
+                        <input type="text" value="${escapeHTML(prize.name)}" placeholder="例如：頭獎 - 現金紅包"
+                            onchange="updatePrizeField(${index}, 'name', this.value)"
+                            class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm font-bold focus:outline-none focus:border-orange-500">
+                    </div>
+
+                    <!-- 實體中獎切換開關 -->
+                    <div class="flex items-center justify-between md:justify-center bg-zinc-900/90 px-3 py-2.5 rounded-xl border border-zinc-800 shrink-0">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" ${prize.isWin ? 'checked' : ''} 
+                                onchange="updatePrizeField(${index}, 'isWin', this.checked)"
+                                class="w-4 h-4 accent-orange-500 rounded cursor-pointer">
+                            <span class="text-xs font-bold ${prize.isWin ? 'text-orange-400' : 'text-zinc-400'}">
+                                ${prize.isWin ? '實體中獎 (3相同)' : '未中獎 (3不同)'}
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- 機率 / 權重輸入與實際佔比 -->
+                    <div class="flex items-center justify-between md:justify-start gap-2 bg-zinc-900/90 px-3 py-1.5 rounded-xl border border-zinc-800 shrink-0">
+                        <div>
+                            <label class="block text-[10px] text-zinc-400">權重 / 機率值</label>
+                            <input type="number" min="0" step="any" value="${prize.weight}"
+                                oninput="updatePrizeWeight(${index}, this.value)"
+                                class="w-20 bg-[#0e0e10] border border-zinc-700 rounded-lg px-2 py-1 text-orange-400 font-black text-sm text-right focus:outline-none focus:border-orange-500">
+                        </div>
+                        <div class="text-right min-w-[64px]">
+                            <span class="block text-[10px] text-zinc-400">實際機率</span>
+                            <span id="pct-display-${index}" class="text-sm font-black text-white">${actualPct}%</span>
+                        </div>
+                    </div>
+
+                    <!-- 刪除按鈕 -->
+                    <button onclick="removePrizeItem(${index})" class="self-end md:self-center p-2.5 text-zinc-500 hover:text-orange-500 hover:bg-orange-500/10 rounded-xl transition cursor-pointer shrink-0" title="刪除此獎項">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // 開啟 64 款分類常用 Emoji 挑選視窗
+        function openEmojiPicker(prizeIndex) {
+            activeEmojiEditIndex = prizeIndex;
+            const modal = document.getElementById('emojiPickerModal');
+            const container = document.getElementById('emojiGridContainer');
+
+            container.innerHTML = EMOJI_CATEGORIES.map(cat => `
+                <div class="bg-[#0e0e10] border border-zinc-800 rounded-2xl p-3.5">
+                    <h4 class="text-xs font-bold text-orange-400 mb-2.5">${cat.title}</h4>
+                    <div class="emoji-picker-grid">
+                        ${cat.emojis.map(em => `
+                            <button type="button" onclick="selectEmojiFromPicker('${em}')" 
+                                class="emoji-font text-2xl h-11 rounded-xl bg-zinc-900 hover:bg-orange-500 hover:scale-110 transition flex items-center justify-center cursor-pointer border border-zinc-800 hover:border-white">
+                                ${em}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEmojiPicker() {
+            const modal = document.getElementById('emojiPickerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeEmojiEditIndex = -1;
+        }
+
+        function selectEmojiFromPicker(emojiChar) {
+            if (activeEmojiEditIndex >= 0 && prizes[activeEmojiEditIndex]) {
+                prizes[activeEmojiEditIndex].emoji = emojiChar;
+                renderAdminPrizeList();
+            }
+            closeEmojiPicker();
+        }
+
+        function updatePrizeField(index, field, value) {
+            if (prizes[index]) {
+                prizes[index][field] = value;
+                if (field === 'isWin') {
+                    renderAdminPrizeList();
+                }
+            }
+        }
+
+        function updatePrizeWeight(index, value) {
+            if (!prizes[index]) return;
+            const numVal = Math.max(0, parseFloat(value) || 0);
+            prizes[index].weight = numVal;
+
+            const totalWeight = prizes.reduce((sum, p) => sum + Math.max(0, Number(p.weight) || 0), 0);
+            const totalDisplay = document.getElementById('totalWeightDisplay');
+            totalDisplay.textContent = Number.isInteger(totalWeight) ? totalWeight : totalWeight.toFixed(1);
+            totalDisplay.className = Math.abs(totalWeight - 100) < 0.01 ? 'text-white font-black' : 'text-orange-400 font-black';
+
+            prizes.forEach((p, idx) => {
+                const pctEl = document.getElementById(`pct-display-${idx}`);
+                if (pctEl) {
+                    const w = Math.max(0, Number(p.weight) || 0);
+                    const pct = totalWeight > 0 ? ((w / totalWeight) * 100).toFixed(1) : '0.0';
+                    pctEl.textContent = `${pct}%`;
+                }
+            });
+        }
+
+        function addPrizeItem() {
+            const newId = 'p_' + Date.now();
+            prizes.push({
+                id: newId,
+                name: `新獎項 #${prizes.length + 1}`,
+                emoji: '🎁',
+                weight: 10,
+                isWin: true
+            });
+            renderAdminPrizeList();
+        }
+
+        function removePrizeItem(index) {
+            if (prizes.length <= 1) {
+                showCustomAlert('至少需要保留 1 個獎項，無法再刪除！');
+                return;
+            }
+            prizes.splice(index, 1);
+            renderAdminPrizeList();
+        }
+
+        function normalizeWeights() {
+            const totalWeight = prizes.reduce((sum, p) => sum + Math.max(0, Number(p.weight) || 0), 0);
+            if (totalWeight <= 0) {
+                const equalShare = parseFloat((100 / prizes.length).toFixed(2));
+                prizes.forEach(p => p.weight = equalShare);
+            } else {
+                let runningSum = 0;
+                prizes.forEach((p, idx) => {
+                    if (idx === prizes.length - 1) {
+                        p.weight = Math.max(0, parseFloat((100 - runningSum).toFixed(2)));
+                    } else {
+                        const normalized = parseFloat(((Math.max(0, Number(p.weight) || 0) / totalWeight) * 100).toFixed(2));
+                        p.weight = normalized;
+                        runningSum += normalized;
+                    }
+                });
+            }
+            renderAdminPrizeList();
+        }
+
+        function renderHistoryList() {
+            const listEl = document.getElementById('historyList');
+            if (!drawHistory || drawHistory.length === 0) {
+                listEl.innerHTML = `<p class="text-zinc-500 text-center py-6">尚無開獎紀錄</p>`;
+                return;
+            }
+
+            listEl.innerHTML = drawHistory.map(item => `
+                <div class="flex items-center justify-between bg-zinc-900 px-3 py-2 rounded-lg border border-zinc-800">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="emoji-font text-lg shrink-0">${item.emoji}</span>
+                        <span class="font-bold truncate ${item.isWin ? 'text-orange-400' : 'text-zinc-400'}">${escapeHTML(item.name)}</span>
+                    </div>
+                    <span class="text-xs text-zinc-500 font-mono shrink-0 ml-2">${item.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            showCustomConfirm('確定要清除所有開獎紀錄嗎？', () => {
+                drawHistory = [];
+                saveData();
+                renderHistoryList();
+            });
+        }
+
+        function updatePassword() {
+            const input = document.getElementById('newAdminPassword');
+            const msg = document.getElementById('pwdUpdateMsg');
+            const newPwd = input.value.trim();
+
+            if (newPwd.length < 1) {
+                showCustomAlert('新密碼不能為空白！');
+                return;
+            }
+
+            adminPassword = newPwd;
+            saveData();
+            input.value = '';
+            msg.textContent = `✓ 管理員密碼已成功更新為：「${newPwd}」`;
+            msg.classList.remove('hidden');
+            setTimeout(() => msg.classList.add('hidden'), 4000);
+        }
+
+        function resetToDefaults() {
+            showCustomConfirm('確定要將所有獎項與機率恢復為系統預設值嗎？', () => {
+                prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+                saveData();
+                renderAdminPrizeList();
+            });
+        }
+
+        /**
+         * ==========================================
+         * 6. 自訂提示/確認框與安全轉義工具
+         * ==========================================
+         */
+        function showCustomAlert(message) {
+            const dialog = document.getElementById('customDialog');
+            document.getElementById('dialogMessage').textContent = message;
+            document.getElementById('dialogButtons').innerHTML = `
+                <button onclick="closeCustomDialog()" class="px-6 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold text-sm cursor-pointer">
+                    我知道了
+                </button>
+            `;
+            dialog.classList.remove('hidden');
+            dialog.classList.add('flex');
+        }
+
+        function showCustomConfirm(message, onConfirm) {
+            const dialog = document.getElementById('customDialog');
+            document.getElementById('dialogMessage').textContent = message;
+            const btnContainer = document.getElementById('dialogButtons');
+            btnContainer.innerHTML = '';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'px-5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium cursor-pointer';
+            cancelBtn.textContent = '取消';
+            cancelBtn.onclick = closeCustomDialog;
+
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-bold cursor-pointer';
+            confirmBtn.textContent = '確定執行';
+            confirmBtn.onclick = () => {
+                closeCustomDialog();
+                onConfirm();
+            };
+
+            btnContainer.appendChild(cancelBtn);
+            btnContainer.appendChild(confirmBtn);
+            dialog.classList.remove('hidden');
+            dialog.classList.add('flex');
+        }
+
+        function closeCustomDialog() {
+            const dialog = document.getElementById('customDialog');
+            dialog.classList.add('hidden');
+            dialog.classList.remove('flex');
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 視窗載入初始化與鍵盤空白鍵快捷抽獎
+        window.addEventListener('DOMContentLoaded', () => {
+            initData();
+            renderBulbs();
+            renderInitialReels();
+            renderGuestPrizeList();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                const isGuestVisible = !document.getElementById('guestView').classList.contains('hidden');
+                const isLoginHidden = document.getElementById('loginModal').classList.contains('hidden');
+                const isResultHidden = document.getElementById('resultModal').classList.contains('hidden');
+                const isDialogHidden = document.getElementById('customDialog').classList.contains('hidden');
+                const isEmojiHidden = document.getElementById('emojiPickerModal').classList.contains('hidden');
+                if (isGuestVisible && isLoginHidden && isResultHidden && isDialogHidden && isEmojiHidden) {
+                    e.preventDefault();
+                    startSpin();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
