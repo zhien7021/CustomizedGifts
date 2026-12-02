@@ -640,6 +640,8 @@
             }
         }
 
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxO8BsIyMam_Y7kO9SAYtK94oQElJ3vxrJpEQASPdy4jpspgNqK9RL83kgD1eussZFLDQ/exec';
+
         function saveData() {
             try {
                 localStorage.setItem(STORAGE_KEYS.PRIZES, JSON.stringify(prizes));
@@ -648,6 +650,67 @@
             } catch (e) {
                 console.error('儲存本機設定失敗:', e);
             }
+        }
+
+        async function syncFromCloud() {
+            try {
+                const res = await fetch(`${GAS_WEB_APP_URL}?action=getLuckyConfig&t=${Date.now()}`);
+                if (!res.ok) return;
+                const result = await res.json();
+                if (result.ok && result.config) {
+                    const cfg = result.config;
+                    if (Array.isArray(cfg.prizes) && cfg.prizes.length > 0) {
+                        prizes = cfg.prizes;
+                    }
+                    if (cfg.adminPassword) {
+                        adminPassword = String(cfg.adminPassword);
+                    }
+                    if (Array.isArray(cfg.history)) {
+                        drawHistory = cfg.history;
+                    }
+                    saveData();
+                    renderInitialReels();
+                    renderGuestPrizeList();
+                    if (!document.getElementById('adminView').classList.contains('hidden')) {
+                        renderAdminPrizeList();
+                        renderHistoryList();
+                    }
+                }
+            } catch (e) {
+                console.warn('讀取雲端抽獎設定失敗（將使用本機快取）:', e);
+            }
+        }
+
+        async function syncConfigToCloud() {
+            try {
+                const res = await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'saveLuckyConfig',
+                        prizes,
+                        adminPassword,
+                        history: drawHistory
+                    })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json();
+                return Boolean(result && result.ok);
+            } catch (e) {
+                console.error('同步抽獎設定至雲端失敗:', e);
+                return false;
+            }
+        }
+
+        function appendHistoryToCloud(record) {
+            fetch(GAS_WEB_APP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: 'appendLuckyHistory',
+                    record
+                })
+            }).catch(e => console.warn('同步抽獎紀錄失敗:', e));
         }
 
         /**
@@ -1079,14 +1142,16 @@
             // 記錄歷史
             const now = new Date();
             const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-            drawHistory.unshift({
+            const drawRecord = {
                 time: timeStr,
                 name: wonPrize.name,
                 emoji: wonPrize.emoji,
                 isWin: wonPrize.isWin
-            });
+            };
+            drawHistory.unshift(drawRecord);
             if (drawHistory.length > 50) drawHistory.pop();
             saveData();
+            appendHistoryToCloud(drawRecord);
 
             if (wonPrize.isWin) {
                 statusBanner.textContent = `🎉 恭喜抽中：【${wonPrize.name}】！`;
@@ -1221,7 +1286,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function saveAndExitAdmin() {
+        async function saveAndExitAdmin() {
             if (prizes.length === 0) {
                 showCustomAlert('請至少保留 1 個獎項！');
                 return;
@@ -1244,9 +1309,18 @@
 
             document.getElementById('adminView').classList.add('hidden');
             document.getElementById('guestView').classList.remove('hidden');
-            document.getElementById('statusBanner').textContent = '拉動右側拉桿、按下按鈕或按空白鍵試試手氣！';
-            document.getElementById('statusBanner').className = 'text-white font-bold text-sm sm:text-base tracking-wide';
+            const banner = document.getElementById('statusBanner');
+            banner.textContent = '⏳ 正在同步設定至雲端...';
+            banner.className = 'text-orange-300 font-bold text-sm sm:text-base tracking-wide';
             window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const ok = await syncConfigToCloud();
+            banner.textContent = ok
+                ? '✅ 設定已同步至雲端！拉動右側拉桿、按下按鈕或按空白鍵試試手氣！'
+                : '⚠️ 本機已儲存，但雲端同步失敗（請確認 Apps Script 已更新部署）';
+            banner.className = ok
+                ? 'text-white font-bold text-sm sm:text-base tracking-wide'
+                : 'text-orange-400 font-bold text-sm sm:text-base tracking-wide';
         }
 
         function renderAdminPrizeList() {
@@ -1457,6 +1531,7 @@
             showCustomConfirm('確定要清除所有開獎紀錄嗎？', () => {
                 drawHistory = [];
                 saveData();
+                syncConfigToCloud();
                 renderHistoryList();
             });
         }
@@ -1473,8 +1548,9 @@
 
             adminPassword = newPwd;
             saveData();
+            syncConfigToCloud();
             input.value = '';
-            msg.textContent = `✓ 管理員密碼已成功更新為：「${newPwd}」`;
+            msg.textContent = `✓ 管理員密碼已更新並同步至雲端：「${newPwd}」`;
             msg.classList.remove('hidden');
             setTimeout(() => msg.classList.add('hidden'), 4000);
         }
@@ -1483,6 +1559,7 @@
             showCustomConfirm('確定要將所有獎項與機率恢復為系統預設值嗎？', () => {
                 prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
                 saveData();
+                syncConfigToCloud();
                 renderAdminPrizeList();
             });
         }
@@ -1551,6 +1628,7 @@
             renderBulbs();
             renderInitialReels();
             renderGuestPrizeList();
+            syncFromCloud();
         });
 
         window.addEventListener('keydown', (e) => {

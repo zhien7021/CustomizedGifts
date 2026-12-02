@@ -79,6 +79,27 @@ function resetAllOrderCounters() {
   });
 }
 
+const LUCKY_CONFIG_KEY = 'LUCKY_WHEEL_CONFIG';
+
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) || '';
+    if (action === 'getLuckyConfig') {
+      const raw = PropertiesService.getScriptProperties().getProperty(LUCKY_CONFIG_KEY);
+      return jsonResponse_({
+        ok: true,
+        config: raw ? JSON.parse(raw) : null
+      });
+    }
+    return jsonResponse_({ ok: true, status: 'ready' });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      error: err && err.message ? err.message : String(err)
+    });
+  }
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -87,6 +108,46 @@ function doPost(e) {
     }
 
     const data = JSON.parse(e.postData.contents);
+
+    // 抽獎轉盤：儲存管理員設定至雲端
+    if (data.action === 'saveLuckyConfig') {
+      lock.waitLock(15000);
+      try {
+        const props = PropertiesService.getScriptProperties();
+        const existingRaw = props.getProperty(LUCKY_CONFIG_KEY);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        const nextConfig = {
+          prizes: Array.isArray(data.prizes) ? data.prizes : (existing.prizes || []),
+          adminPassword: data.adminPassword ? String(data.adminPassword) : (existing.adminPassword || '10114'),
+          history: Array.isArray(data.history) ? data.history.slice(0, 100) : (existing.history || []),
+          updatedAt: new Date().toISOString()
+        };
+        props.setProperty(LUCKY_CONFIG_KEY, JSON.stringify(nextConfig));
+        return jsonResponse_({ ok: true, config: nextConfig });
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
+    // 抽獎轉盤：同步新增一筆抽獎紀錄至雲端
+    if (data.action === 'appendLuckyHistory' && data.record) {
+      lock.waitLock(15000);
+      try {
+        const props = PropertiesService.getScriptProperties();
+        const existingRaw = props.getProperty(LUCKY_CONFIG_KEY);
+        const existing = existingRaw ? JSON.parse(existingRaw) : { prizes: null, adminPassword: '10114', history: [] };
+        const hist = Array.isArray(existing.history) ? existing.history : [];
+        hist.unshift(data.record);
+        if (hist.length > 100) hist.length = 100;
+        existing.history = hist;
+        existing.updatedAt = new Date().toISOString();
+        props.setProperty(LUCKY_CONFIG_KEY, JSON.stringify(existing));
+        return jsonResponse_({ ok: true });
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     if (!data.base64 || !data.filename) {
       return jsonResponse_({ ok: false, error: '缺少圖片內容或檔名' });
     }
