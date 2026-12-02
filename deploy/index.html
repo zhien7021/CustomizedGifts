@@ -967,13 +967,15 @@
       <!-- Step 4: Background & Output Settings -->
       <section class="card">
         <div class="card-title">
-          <div><span class="step">STEP 4</span>選擇壓克力板材（匯出皆為透明底）</div>
+          <div><span class="step">STEP 4</span>選擇壓克力板材</div>
         </div>
         <div class="form-group">
-          <label>印製板材與文字配色</label>
+          <label>印製板材與打孔選項（有孔：左上角 2mm 鑰匙圈孔）</label>
           <div class="btn-row" id="bgModeGroup">
-            <button type="button" class="btn-sm active" data-bg="transparent">透明壓克力（黑字）</button>
-            <button type="button" class="btn-sm" data-bg="black">黑色壓克力（白字）</button>
+            <button type="button" class="btn-sm active" data-bg="transparent" data-hole="false">透明壓克力(黑字無孔)</button>
+            <button type="button" class="btn-sm" data-bg="transparent" data-hole="true">透明壓克力(黑字有孔)</button>
+            <button type="button" class="btn-sm" data-bg="black" data-hole="false">黑色壓克力(白字無孔)</button>
+            <button type="button" class="btn-sm" data-bg="black" data-hole="true">黑色壓克力(白字有孔)</button>
           </div>
         </div>
       </section>
@@ -1002,6 +1004,7 @@
 
         <div class="canvas-container bg-white-preview acrylic-mock" id="canvasContainer">
           <canvas id="cardCanvas" width="638" height="1004"></canvas>
+          <div id="holeOverlay" title="左上角 2mm 鑰匙圈孔" style="display:none; position:absolute; left:3.1%; top:2.0%; width:3.704%; aspect-ratio:1/1; border-radius:50%; border:2px solid rgba(15,23,42,0.85); box-shadow:0 0 0 1.5px rgba(255,255,255,0.9), inset 0 1px 2px rgba(0,0,0,0.35); background:rgba(148,163,184,0.28); pointer-events:none; z-index:5;"></div>
         </div>
 
         <div class="drag-tip">
@@ -1055,7 +1058,8 @@
 const state = {
   preset: 'ig-card',     // 'ig-card' | 'music-light' | 'music-dark' | 'music-band'
   mode: 'ig',            // 'ig' | 'music'
-  bgMode: 'transparent', // 'transparent' | 'white' | 'black' | 'custom'
+  bgMode: 'transparent', // 'transparent' | 'black'
+  hasHole: false,        // top-left 2mm keychain hole
   customBg: '#fff8f0',
 
   // Photo transform
@@ -1815,7 +1819,7 @@ async function submitCardToCloud() {
     const pad = (n) => String(n).padStart(2, '0');
     const timeTag = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     const cardLabel = state.mode === 'ig' ? state.igUsername : state.musicTitle;
-    const acrylicType = state.bgMode === 'black' ? '黑色壓克力' : '透明壓克力';
+    const acrylicType = getAcrylicLabel();
     const sanitize = (s) => (s || '').replace(/[\\/:*?"<>|]/g, '_');
     const safeCardLabel = sanitize(cardLabel) || '未命名';
     const filename = `印刷小卡_${acrylicType}_${safeCardLabel}_${sanitize(customerClass)}_${sanitize(customerName)}_${timeTag}.pdf`;
@@ -1860,11 +1864,22 @@ async function submitCardToCloud() {
 }
 
 // --- UI Event Listeners ---
-function setBgModeUI(bgMode) {
+function getAcrylicLabel() {
+  const base = state.bgMode === 'black' ? '黑色壓克力(白字' : '透明壓克力(黑字';
+  return base + (state.hasHole ? '有孔)' : '無孔)');
+}
+
+function setBgModeUI(bgMode, hasHole) {
   state.bgMode = bgMode;
+  if (typeof hasHole === 'boolean') state.hasHole = hasHole;
   document.querySelectorAll('#bgModeGroup .btn-sm').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.bg === bgMode);
+    const btnHole = btn.dataset.hole === 'true';
+    btn.classList.toggle('active', btn.dataset.bg === state.bgMode && btnHole === state.hasHole);
   });
+  const holeEl = document.getElementById('holeOverlay');
+  if (holeEl) {
+    holeEl.style.display = state.hasHole ? 'block' : 'none';
+  }
 }
 
 function setBackdropUI(backdrop) {
@@ -2113,7 +2128,7 @@ document.getElementById('btnResetAvatar').addEventListener('click', () => {
 // Background & Backdrop controls
 document.querySelectorAll('#bgModeGroup .btn-sm').forEach(btn => {
   btn.addEventListener('click', () => {
-    setBgModeUI(btn.dataset.bg);
+    setBgModeUI(btn.dataset.bg, btn.dataset.hole === 'true');
     setBackdropUI(btn.dataset.bg === 'black' ? 'dark' : 'white');
     renderCard();
   });
