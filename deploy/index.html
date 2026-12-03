@@ -136,6 +136,110 @@
       background: #09090b;
     }
 
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-self: end;
+    }
+
+    .mobile-qr-btn {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(234, 88, 12, 0.25));
+      border: 1px solid rgba(249, 115, 22, 0.65);
+      color: #fed7aa;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.2);
+    }
+
+    .mobile-qr-btn:hover {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border-color: #f97316;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .qr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .qr-modal-backdrop.open {
+      display: flex;
+    }
+
+    .qr-modal-card {
+      position: relative;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 26px 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: #f4f4f5;
+    }
+
+    .qr-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #3f3f46;
+      background: #1e1e24;
+      color: #cbd5e1;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .qr-modal-close:hover {
+      background: #f97316;
+      border-color: #f97316;
+      color: #ffffff;
+    }
+
+    .qr-modal-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      display: inline-block;
+      margin: 16px auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .qr-modal-box img {
+      width: 240px;
+      height: 240px;
+      max-width: 100%;
+      display: block;
+    }
+
     .spec-pill {
       font-size: 13px;
       color: #e4e4e7;
@@ -701,10 +805,218 @@
       }
       .brand,
       .mode-switcher,
-      .spec-pill {
+      .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-self: end;
+    }
+
+    .mobile-qr-btn {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(234, 88, 12, 0.25));
+      border: 1px solid rgba(249, 115, 22, 0.65);
+      color: #fed7aa;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.2);
+    }
+
+    .mobile-qr-btn:hover {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border-color: #f97316;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .qr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .qr-modal-backdrop.open {
+      display: flex;
+    }
+
+    .qr-modal-card {
+      position: relative;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 26px 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: #f4f4f5;
+    }
+
+    .qr-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #3f3f46;
+      background: #1e1e24;
+      color: #cbd5e1;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .qr-modal-close:hover {
+      background: #f97316;
+      border-color: #f97316;
+      color: #ffffff;
+    }
+
+    .qr-modal-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      display: inline-block;
+      margin: 16px auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .qr-modal-box img {
+      width: 240px;
+      height: 240px;
+      max-width: 100%;
+      display: block;
+    }
+
+    .spec-pill {
         justify-self: center;
       }
-      .spec-pill {
+      .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-self: end;
+    }
+
+    .mobile-qr-btn {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(234, 88, 12, 0.25));
+      border: 1px solid rgba(249, 115, 22, 0.65);
+      color: #fed7aa;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.2);
+    }
+
+    .mobile-qr-btn:hover {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border-color: #f97316;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .qr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .qr-modal-backdrop.open {
+      display: flex;
+    }
+
+    .qr-modal-card {
+      position: relative;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 26px 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: #f4f4f5;
+    }
+
+    .qr-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #3f3f46;
+      background: #1e1e24;
+      color: #cbd5e1;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .qr-modal-close:hover {
+      background: #f97316;
+      border-color: #f97316;
+      color: #ffffff;
+    }
+
+    .qr-modal-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      display: inline-block;
+      margin: 16px auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .qr-modal-box img {
+      width: 240px;
+      height: 240px;
+      max-width: 100%;
+      display: block;
+    }
+
+    .spec-pill {
         white-space: normal;
         text-align: center;
         font-size: 12px;
@@ -759,9 +1071,12 @@
       <button type="button" class="mode-tab" data-app-tab="keycap">🔘 客製按鈕小圖</button>
       <button type="button" class="mode-tab" data-app-tab="lucky">🎰 幸運抽獎轉盤</button>
     </div>
-    <div class="spec-pill" id="cardSpecPill">
-      <span class="spec-dot"></span>
-      <span>實體成品尺寸：<strong>5.4 cm × 8.5 cm</strong>（300 DPI 標準印刷規格 638 × 1004 px）</span>
+    <div class="header-right">
+      <button type="button" class="mobile-qr-btn" id="btnMobileQr">📱 我想用自己手機客製化！</button>
+      <div class="spec-pill" id="cardSpecPill">
+        <span class="spec-dot"></span>
+        <span>實體成品尺寸：<strong>5.4 cm × 8.5 cm</strong>（300 DPI 標準印刷規格 638 × 1004 px）</span>
+      </div>
     </div>
   </header>
 
