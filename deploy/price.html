@@ -97,6 +97,35 @@
       font-size: 18px;
     }
 
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .fullscreen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border: 1px solid rgba(251, 191, 36, 0.7);
+      color: #1c1917;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .fullscreen-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
     /* Main 2-column Layout */
     .grid-layout {
       display: grid;
@@ -349,9 +378,15 @@
         <span class="hero-kicker">FRC 校慶 · 10114 攤位價目表</span>
         <h1>商品與客製化服務一覽</h1>
       </div>
-      <div class="location-badge">
-        <span class="pin">📍</span>
-        <span>攤位地點：學務處前電梯旁</span>
+      <div class="hero-actions">
+        <div class="location-badge">
+          <span class="pin">📍</span>
+          <span>攤位地點：學務處前電梯旁</span>
+        </div>
+        <button type="button" class="fullscreen-btn" id="btnFullscreen" onclick="toggleFullscreen()">
+          <span id="fsIcon">⛶</span>
+          <span id="fsText">全螢幕顯示</span>
+        </button>
       </div>
     </header>
 
@@ -529,6 +564,32 @@
   </div>
 
   <script>
+    function toggleFullscreen() {
+      const root = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (req) {
+          Promise.resolve(req.call(root)).catch(() => {});
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          Promise.resolve(exit.call(document)).catch(() => {});
+        }
+      }
+    }
+
+    function updateFullscreenBtn() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const icon = document.getElementById('fsIcon');
+      const text = document.getElementById('fsText');
+      if (icon) icon.textContent = isFs ? '🗗' : '⛶';
+      if (text) text.textContent = isFs ? '退出全螢幕' : '全螢幕顯示';
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenBtn);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+
     function goTab(tabName) {
       try {
         if (window.parent && window.parent !== window) {
