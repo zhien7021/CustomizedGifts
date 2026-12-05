@@ -171,6 +171,31 @@
       transform: translateY(-1px);
     }
 
+    .fullscreen-toggle-btn {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #bfdbfe;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .fullscreen-toggle-btn:hover {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+
     .qr-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -869,6 +894,10 @@
       <button type="button" class="mode-tab" data-app-tab="price">💰 價目表</button>
     </div>
     <div class="header-right">
+      <button type="button" class="fullscreen-toggle-btn" id="btnGlobalFullscreen" title="切換全螢幕顯示">
+        <span id="globalFsIcon">⛶</span>
+        <span id="globalFsText">全螢幕</span>
+      </button>
       <button type="button" class="mobile-qr-btn" id="btnMobileQr">📱 我想用自己手機客製化！</button>
       <div class="spec-pill" id="cardSpecPill">
         <span class="spec-dot"></span>
@@ -2408,6 +2437,36 @@ if (mobileQrModal) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeMobileQrModal();
 });
+
+const btnGlobalFullscreen = document.getElementById('btnGlobalFullscreen');
+function toggleGlobalFullscreen() {
+  const root = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(root)).catch(() => {});
+    }
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) {
+      Promise.resolve(exit.call(document)).catch(() => {});
+    }
+  }
+}
+
+function updateGlobalFullscreenBtn() {
+  const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const icon = document.getElementById('globalFsIcon');
+  const text = document.getElementById('globalFsText');
+  if (icon) icon.textContent = isFs ? '🗗' : '⛶';
+  if (text) text.textContent = isFs ? '退出全螢幕' : '全螢幕';
+}
+
+if (btnGlobalFullscreen) {
+  btnGlobalFullscreen.addEventListener('click', toggleGlobalFullscreen);
+}
+document.addEventListener('fullscreenchange', updateGlobalFullscreenBtn);
+document.addEventListener('webkitfullscreenchange', updateGlobalFullscreenBtn);
 
   </script>
 </body>
