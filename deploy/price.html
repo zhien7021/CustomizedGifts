@@ -6,110 +6,45 @@
   <title>FRC10114 校慶攤位價目表</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --amber: #f59e0b;
-      --amber-light: #fbbf24;
-      --amber-dark: #b45309;
-      --plum: #701a75;
-      --red-pin: #ef4444;
-      --radius: 16px;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    body {
-      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
-      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 70%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 24px 18px 48px;
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow: hidden;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
+    .poster-page {
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 22px;
-    }
-
-    /* Hero Banner */
-    .hero {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(30, 41, 59, 0.92));
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: var(--radius);
-      padding: 24px 28px;
-      display: flex;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
-    }
-
-    .hero-title-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .hero-kicker {
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      color: var(--amber-light);
-      text-transform: uppercase;
-    }
-
-    .hero h1 {
-      font-size: clamp(24px, 3.6vw, 34px);
-      font-weight: 900;
-      color: #ffffff;
-      letter-spacing: 0.5px;
-    }
-
-    .location-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #fef2f2;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    }
-
-    .location-badge .pin {
-      font-size: 18px;
-    }
-
-    .hero-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      justify-content: center;
+      padding: 14px;
+      position: relative;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 75%);
     }
 
     .fullscreen-btn {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 20;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       background: linear-gradient(135deg, #f59e0b, #d97706);
-      border: 1px solid rgba(251, 191, 36, 0.7);
+      border: 1px solid rgba(251, 191, 36, 0.8);
       color: #1c1917;
       padding: 10px 18px;
       border-radius: 999px;
@@ -117,7 +52,7 @@
       font-weight: 800;
       cursor: pointer;
       font-family: inherit;
-      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
       transition: transform 0.15s ease, filter 0.15s ease;
     }
 
@@ -126,441 +61,49 @@
       transform: translateY(-1px);
     }
 
-    /* Main 2-column Layout */
-    .grid-layout {
-      display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 22px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .grid-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Left Featured Column */
-    .featured-col {
-      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      color: #1c1917;
-      border-radius: var(--radius);
-      padding: 22px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 14px 32px rgba(217, 119, 6, 0.25);
-    }
-
-    .featured-header {
-      font-size: 15px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-align: center;
-      background: rgba(28, 25, 23, 0.12);
-      padding: 6px 12px;
-      border-radius: 999px;
-      color: #1c1917;
-    }
-
-    .feature-card {
-      background: rgba(255, 255, 255, 0.92);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-    }
-
-    .feature-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .feature-name {
-      font-size: 18px;
-      font-weight: 900;
-      color: #1c1917;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .price-pill-dark {
-      background: #4c1d95;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 15px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .feature-desc {
-      font-size: 13.5px;
-      line-height: 1.55;
-      color: #44403c;
-      font-weight: 500;
-    }
-
-    /* Right Price Sections */
-    .menu-col {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .menu-card {
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-    }
-
-    .section-pill {
+    .poster-frame {
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      background: #0f172a;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      border-radius: 999px;
-      padding: 8px 20px;
-      margin-bottom: 16px;
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: 4px;
-      color: #ffffff;
     }
 
-    .section-pill .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--amber);
-      box-shadow: 0 0 8px var(--amber);
-    }
-
-    .price-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .price-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(51, 65, 85, 0.7);
+    .poster-img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
       border-radius: 12px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      user-select: none;
     }
 
-    .price-row:hover {
-      border-color: rgba(245, 158, 11, 0.5);
+    :fullscreen .poster-page,
+    :-webkit-full-screen .poster-page {
+      padding: 0;
+      background: #000000;
     }
 
-    .item-info {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .item-name {
-      font-size: 16px;
-      font-weight: 800;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .item-note {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .item-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .price-badge {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #1c1917;
-      font-weight: 900;
-      font-size: 15px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      min-width: 72px;
-      text-align: center;
-      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.25);
-    }
-
-    .price-badge small {
-      font-size: 11.5px;
-      font-weight: 800;
-      margin-left: 2px;
-    }
-
-    .go-btn {
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.45);
-      color: #93c5fd;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      font-family: inherit;
-      white-space: nowrap;
-    }
-
-    .go-btn:hover {
-      background: #2563eb;
-      border-color: #3b82f6;
-      color: #ffffff;
-    }
-
-    .lucky-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding: 14px 16px;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(245, 158, 11, 0.14));
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      border-radius: 12px;
-    }
-
-    .lucky-title {
-      font-size: 17px;
-      font-weight: 900;
-      color: #fef08a;
-    }
-
-    .lucky-sub {
-      font-size: 14px;
-      color: #e2e8f0;
-      font-weight: 600;
-      margin-top: 3px;
-    }
-
-    @media (max-width: 540px) {
-      .price-row {
-        flex-wrap: wrap;
-      }
-      .item-actions {
-        width: 100%;
-        justify-content: flex-end;
-      }
+    :fullscreen .poster-img,
+    :-webkit-full-screen .poster-img {
+      border-radius: 0;
+      max-width: 100vw;
+      max-height: 100vh;
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="poster-page" id="posterPage">
+    <button type="button" class="fullscreen-btn" id="btnFullscreen" onclick="toggleFullscreen()">
+      <span id="fsIcon">⛶</span>
+      <span id="fsText">全螢幕顯示</span>
+    </button>
 
-    <header class="hero">
-      <div class="hero-title-group">
-        <span class="hero-kicker">FRC 校慶 · 10114 攤位價目表</span>
-        <h1>商品與客製化服務一覽</h1>
-      </div>
-      <div class="hero-actions">
-        <div class="location-badge">
-          <span class="pin">📍</span>
-          <span>攤位地點：學務處前電梯旁</span>
-        </div>
-        <button type="button" class="fullscreen-btn" id="btnFullscreen" onclick="toggleFullscreen()">
-          <span id="fsIcon">⛶</span>
-          <span id="fsText">全螢幕顯示</span>
-        </button>
-      </div>
-    </header>
-
-    <div class="grid-layout">
-      <!-- Left Featured Column -->
-      <aside class="featured-col">
-        <div class="featured-header">⭐ 攤位精選推薦</div>
-
-        <div class="feature-card">
-          <div class="feature-top">
-            <span class="feature-name">🍡 DIY 棉花糖</span>
-            <span class="price-pill-dark">$50</span>
-          </div>
-          <p class="feature-desc">體驗親手製作自己的棉花糖，好吃又好玩！</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-top">
-            <span class="feature-name">🔑 3D 列印 / 點陣字牌</span>
-            <span class="price-pill-dark">$30 起</span>
-          </div>
-          <p class="feature-desc">亦可透過 3D 列印與雷切技術，打造專屬造型字牌。</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-top">
-            <span class="feature-name">🐥 小奶蛋</span>
-            <span class="price-pill-dark">$20</span>
-          </div>
-          <p class="feature-desc">不管是自己收藏還是送朋友，都很適合帶一隻回家！</p>
-        </div>
-      </aside>
-
-      <!-- Right Menu Column -->
-      <div class="menu-col">
-
-        <!-- 商品 -->
-        <section class="menu-card">
-          <div class="section-pill">
-            <span class="dot"></span>
-            <span>商 品</span>
-            <span class="dot"></span>
-          </div>
-          <div class="price-list">
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🍡 棉花糖</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$50</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🌀 旋轉奶蛋</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$160</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🐶 彈簧貓狗</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$20</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🔘 按鈕單顆</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$30</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">⌨️ 按鈕三顆</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$60</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🐥 小奶蛋</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$20</span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🏷️ 3D 列印 / 點陣字牌</span>
-              </div>
-              <div class="item-actions">
-                <span class="price-badge">$30<small>起</small></span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 客製化 -->
-        <section class="menu-card">
-          <div class="section-pill">
-            <span class="dot"></span>
-            <span>客 製 化</span>
-            <span class="dot"></span>
-          </div>
-          <div class="price-list">
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">💡 點陣字牌客製化</span>
-                <span class="item-note">可至「客製點陣鑰匙圈」頁籤設計圖案並送出訂單</span>
-              </div>
-              <div class="item-actions">
-                <button type="button" class="go-btn" onclick="goTab('led')">前往設計 →</button>
-                <span class="price-badge">$60<small>起</small></span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🔑 3D 列印字牌客製化</span>
-                <span class="item-note">可至「客製文字吊飾」頁籤輸入文字與配色預覽</span>
-              </div>
-              <div class="item-actions">
-                <button type="button" class="go-btn" onclick="goTab('keychain')">前往設計 →</button>
-                <span class="price-badge">$60<small>起</small></span>
-              </div>
-            </div>
-
-            <div class="price-row">
-              <div class="item-info">
-                <span class="item-name">🔘 按鈕單顆客製化</span>
-                <span class="item-note">可至「客製按鈕小圖」頁籤上傳或繪製專屬鍵帽圖案</span>
-              </div>
-              <div class="item-actions">
-                <button type="button" class="go-btn" onclick="goTab('keycap')">前往設計 →</button>
-                <span class="price-badge">$60</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 抽獎 -->
-        <section class="menu-card">
-          <div class="section-pill">
-            <span class="dot"></span>
-            <span>抽 獎</span>
-            <span class="dot"></span>
-          </div>
-          <div class="lucky-banner">
-            <div>
-              <div class="lucky-title">🎰 幸運抽獎 · 一抽 $50</div>
-              <div class="lucky-sub">大獎百元商品任你選！</div>
-            </div>
-            <div class="item-actions">
-              <button type="button" class="go-btn" onclick="goTab('lucky')">開啟抽獎轉盤 →</button>
-              <span class="price-badge">$50</span>
-            </div>
-          </div>
-        </section>
-
-      </div>
+    <div class="poster-frame">
+      <img class="poster-img" src="price-poster.png" alt="FRC 校慶 10114 攤位價目表" />
     </div>
-
   </div>
 
   <script>
@@ -589,21 +132,6 @@
 
     document.addEventListener('fullscreenchange', updateFullscreenBtn);
     document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
-
-    function goTab(tabName) {
-      try {
-        if (window.parent && window.parent !== window) {
-          const btn = window.parent.document.querySelector(`.mode-tab[data-app-tab="${tabName}"]`);
-          if (btn) {
-            btn.click();
-            return;
-          }
-        }
-      } catch (e) {
-        // ignore cross-origin fallback
-      }
-      window.location.href = `${tabName}.html`;
-    }
   </script>
 </body>
 </html>
