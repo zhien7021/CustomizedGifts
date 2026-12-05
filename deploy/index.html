@@ -866,6 +866,7 @@
       <button type="button" class="mode-tab" data-app-tab="led">💡 客製點陣鑰匙圈</button>
       <button type="button" class="mode-tab" data-app-tab="keycap">🔘 客製按鈕小圖</button>
       <button type="button" class="mode-tab" data-app-tab="lucky">🎰 幸運抽獎轉盤</button>
+      <button type="button" class="mode-tab" data-app-tab="price">💰 價目表</button>
     </div>
     <div class="header-right">
       <button type="button" class="mobile-qr-btn" id="btnMobileQr">📱 我想用自己手機客製化！</button>
@@ -1179,6 +1180,10 @@
 
   <section class="keychain-frame-wrap" id="luckyWrap">
     <iframe id="luckyFrame" title="幸運抽獎轉盤"></iframe>
+  </section>
+
+  <section class="keychain-frame-wrap" id="priceWrap">
+    <iframe id="priceFrame" title="價目表"></iframe>
   </section>
 
   <script>
@@ -2324,6 +2329,7 @@ document.querySelectorAll('.mode-tab').forEach(tab => {
     const isLed = target === 'led';
     const isKeycap = target === 'keycap';
     const isLucky = target === 'lucky';
+    const isPrice = target === 'price';
 
     document.body.classList.toggle('keychain-mode', !isCard);
     document.getElementById('cardMain').style.display = isCard ? '' : 'none';
@@ -2334,7 +2340,8 @@ document.querySelectorAll('.mode-tab').forEach(tab => {
       keychain: '客製 3D 文字吊飾',
       led: '客製點陣鑰匙圈',
       keycap: '客製按鈕小圖',
-      lucky: '幸運抽獎轉盤'
+      lucky: '幸運抽獎轉盤',
+      price: '攤位價目表'
     };
     document.getElementById('pageTitle').textContent = titles[target] || '客製壓克力小卡';
 
@@ -2364,6 +2371,13 @@ document.querySelectorAll('.mode-tab').forEach(tab => {
     if (isLucky) {
       const frame = document.getElementById('luckyFrame');
       if (!frame.src) frame.src = 'lucky.html';
+    }
+
+    const priceWrap = document.getElementById('priceWrap');
+    priceWrap.classList.toggle('active', isPrice);
+    if (isPrice) {
+      const frame = document.getElementById('priceFrame');
+      if (!frame.src) frame.src = 'price.html';
     }
   });
 });
